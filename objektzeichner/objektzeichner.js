@@ -1309,7 +1309,7 @@ document.getElementById('dateiOeffnen').addEventListener('change', e => {
 });
 document.getElementById('knopfNeu').addEventListener('click', () => {
   const einst = zustand.einstellungen;
-  merkeUndo(); zustand = neuerZustand(); zustand.einstellungen = einst; auswahl = []; elProt.innerHTML = '';
+  merkeUndo(); zustand = neuerZustand(); zustand.einstellungen = Object.assign({}, einst, { auftrag: '' }); // Sperren bleiben, der Auftrag gehört zur alten Zeichnung auswahl = []; elProt.innerHTML = '';
   logHinweis('Neue Zeichnung: dokument1 : GRAFIKDOKUMENT'); nachAenderung();
   status('Neue Zeichnung begonnen. Aus Versehen? Mit „Rückgängig“ holst du die alte zurück.');
 });
