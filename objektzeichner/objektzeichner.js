@@ -1073,6 +1073,7 @@ svg.addEventListener('dblclick', e => {
 /* ══ Tastatur ════════════════════════════════════════════════════ */
 document.addEventListener('keydown', e => {
   if (!document.getElementById('einstDialog').hidden) { if (e.key === 'Escape') schliesseEinstellungen(); return; }
+  if (!document.getElementById('resetDialog').hidden) { if (e.key === 'Escape') schliesseReset(); return; }
   const imFeld = e.target.closest('input, select, textarea');
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !imFeld) { e.preventDefault(); rueckgaengig(); return; }
   if (imFeld) return;
@@ -1400,6 +1401,49 @@ document.getElementById('knopfDateiKopieren').addEventListener('click', async ()
   catch (_) { t.select(); document.getElementById('neuFehler').textContent = 'Kopieren nicht möglich – der Text ist markiert, kopiere ihn mit Strg+C.'; }
 });
 document.getElementById('knopfDateiLaden').addEventListener('click', () => herunterladen('lehrkraft.js', document.getElementById('dateiInhalt').value, 'text/javascript'));
+
+/* ══ Zurücksetzen auf den Grundzustand ══════════════════════════ */
+const resetDialog = document.getElementById('resetDialog');
+let resetVorher = null;
+function oeffneReset() {
+  resetVorher = document.activeElement;
+  const e = zustand.einstellungen;
+  // geschützte Zeichnung: nur mit Kennwort, sonst wäre jede Sperre mit einem Klick aufgehoben
+  const schutz = istGeschuetzt(e) && (!!LEHRKRAFT || !!e.kennwort);
+  resetDialog.hidden = false;
+  document.getElementById('resetSchutz').hidden = !schutz;
+  document.getElementById('resetFehler').textContent = '';
+  const f = document.getElementById('resetKennwort'); f.value = '';
+  (schutz ? f : document.getElementById('resetBestaetigen')).focus();
+}
+function schliesseReset() { resetDialog.hidden = true; if (resetVorher && resetVorher.focus) resetVorher.focus(); }
+function zuruecksetzen() {
+  zustand = neuerZustand();
+  auswahl = []; zug = null; vorschau = null; aktion = null;
+  undoStapel.length = 0; verlauf.length = 0; verlaufPos = 0;
+  raster = false; document.getElementById('knopfRaster').checked = false;
+  try { localStorage.removeItem(SPEICHER); } catch (_) { /* egal */ }
+  elProt.innerHTML = '';
+  eingabe.value = ''; elSig.innerHTML = '';
+  klassenWahl = null;
+  setzeWerkzeug('auswahl');
+  setzeAnalyse(false); waehleReiter('protokoll');
+  logHinweis('Neue Zeichnung: dokument1 : GRAFIKDOKUMENT');
+  nachAenderung();
+  status('Der Objekt-Zeichner wurde zurückgesetzt. Alle Schaltflächen sind wieder freigegeben.');
+}
+function resetBestaetigen() {
+  if (!document.getElementById('resetSchutz').hidden && !kennwortStimmt(document.getElementById('resetKennwort').value)) {
+    document.getElementById('resetFehler').textContent = 'Das Kennwort stimmt nicht.';
+    document.getElementById('resetKennwort').select(); return;
+  }
+  resetDialog.hidden = true;
+  zuruecksetzen();
+}
+document.getElementById('knopfReset').addEventListener('click', oeffneReset);
+resetDialog.addEventListener('click', e => { if (e.target === resetDialog || e.target.closest('[data-dialog="abbrechen"]')) schliesseReset(); });
+document.getElementById('resetBestaetigen').addEventListener('click', resetBestaetigen);
+document.getElementById('resetKennwort').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); resetBestaetigen(); } });
 
 /* ══ Analysebereich ein-/ausblenden ═════════════════════════════ */
 const knopfAnalyse = document.getElementById('knopfAnalyse');

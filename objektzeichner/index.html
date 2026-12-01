@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Objekt-Zeichner</title>
+<title>Objekt-Zeichner – Vektorgrafik mit Punktnotation</title>
 <link rel="stylesheet" href="common/design.css">
 <style>
 /* ── nur Layout dieser Werkzeugseite ─────────────────────────────── */
@@ -172,6 +172,7 @@
     <button class="knopf knopf--zweit" id="knopfSpeichern" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v6h8V3M7 21v-7h10v7"/></svg>Speichern</button>
     <button class="knopf knopf--zweit" id="knopfSvg" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Als Bild (SVG)</button>
     <button class="knopf knopf--zweit" id="knopfAnalyse" type="button" aria-pressed="false" aria-controls="analyseSpalte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M17.5 8h1M17.5 11h1M17.5 14h1"/></svg><span id="analyseText">Analyse einblenden</span></button>
+    <button class="knopf knopf--zweit knopf--icon" id="knopfReset" type="button" title="Alles zurücksetzen (Grundzustand)" aria-label="Alles zurücksetzen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 8v4l2.5 2.5"/></svg></button>
     <button class="knopf knopf--zweit knopf--icon" id="knopfEinstellungen" type="button" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <input type="file" id="dateiOeffnen" accept=".json,application/json">
   </div>
@@ -329,6 +330,19 @@
       <p class="neben">Sperren und Arbeitsauftrag werden mit der Zeichnung gespeichert. Speichere die Datei anschließend mit „Speichern“ und gib sie an die Klasse weiter.</p>
       <div class="dialog-knoepfe"><button class="knopf knopf--zweit" type="button" data-dialog="abbrechen">Abbrechen</button><button class="knopf" type="button" id="einstUebernehmen">Übernehmen</button></div>
     </div>
+  </div>
+</div>
+
+<div class="dialog-hintergrund" id="resetDialog" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="resetTitel">
+    <h2 id="resetTitel">Alles zurücksetzen?</h2>
+    <p>Der Objekt-Zeichner startet wieder im Grundzustand: leere Zeichnung, alle Schaltflächen freigegeben, kein Arbeitsauftrag, leeres Protokoll. Die aktuelle Zeichnung geht dabei verloren – speichere sie vorher, wenn du sie noch brauchst.</p>
+    <div id="resetSchutz" hidden>
+      <p class="neben">Die geladene Zeichnung ist mit dem Lehrkraft-Kennwort geschützt.</p>
+      <label class="eig eig--breit"><span>Kennwort</span><input class="eingabe" type="password" id="resetKennwort" autocomplete="off"></label>
+    </div>
+    <p class="einst-fehler" id="resetFehler" role="alert"></p>
+    <div class="dialog-knoepfe"><button class="knopf knopf--zweit" type="button" data-dialog="abbrechen">Abbrechen</button><button class="knopf" type="button" id="resetBestaetigen">Zurücksetzen</button></div>
   </div>
 </div>
 
