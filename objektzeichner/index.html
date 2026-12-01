@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Objekt-Zeichner – Vektorgrafik mit Punktnotation</title>
+<link rel="stylesheet" href="_common/design.css">
+<style>
+/* ── nur Layout dieser Werkzeugseite ─────────────────────────────── */
+.kopf.kopf--werkzeug { padding: .5rem 1rem; text-align: left; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.kopf--werkzeug h1 { margin: 0; font-size: var(--fs-hand-m); }
+.kopf--werkzeug .kopf-unter { margin: 0; max-width: none; flex: 1 1 20rem; font-size: var(--fs-s); }
+.kopf-knoepfe { display: flex; gap: .5rem; flex-wrap: wrap; }
+.kopf-knoepfe { margin-left: auto; }
+.kopf-knoepfe .knopf { min-height: var(--touch-min); gap: .4rem; padding: 0 .85rem; font-size: .9em; }
+.kopf-knoepfe .knopf--icon { padding: 0; width: var(--touch-min); }
+.kopf-knoepfe .knopf svg { width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
+.app.ohne-analyse { grid-template-columns: minmax(0, 1fr); }
+.app.ohne-analyse #analyseSpalte { display: none; }
+.leiste-gruppe:has(+ .leiste-gruppe[hidden]) { border-right: 0; }
+
+.app { display: grid; grid-template-columns: minmax(0, 1fr) clamp(22rem, 26vw, 27rem); gap: .75rem; padding: .75rem; align-items: start; }
+@media (max-width: 1100px) { .app { grid-template-columns: 1fr; } }
+.spalte { min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
+
+.leiste { background: var(--color-white); border: 1px solid var(--color-bg-grey); border-radius: var(--radius); box-shadow: var(--shadow-s); padding: .4rem .5rem; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+[hidden] { display: none !important; }
+.leiste-gruppe { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; padding-right: .4rem; border-right: 1px solid var(--color-bg-grey); }
+.leiste-gruppe:last-child { border-right: 0; padding-right: 0; }
+.arbeitsbereich { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem; align-items: start; }
+.leiste--senkrecht { flex-direction: column; align-items: stretch; flex-wrap: nowrap; padding: .4rem; }
+.leiste--senkrecht .leiste-gruppe { display: grid; grid-template-columns: repeat(2, 1fr); gap: .25rem; padding: 0 0 .4rem; border-right: 0; border-bottom: 1px solid var(--color-bg-grey); }
+.leiste--senkrecht .leiste-gruppe:last-child { border-bottom: 0; padding-bottom: 0; }
+.leiste--senkrecht .wz { width: 100%; }
+.leiste--senkrecht .wz--icon { min-height: var(--touch-min); }
+@media (max-width: 760px) {
+  .arbeitsbereich { grid-template-columns: 1fr; }
+  .leiste--senkrecht { flex-direction: row; flex-wrap: wrap; }
+  .leiste--senkrecht .leiste-gruppe { display: flex; flex-wrap: wrap; border-bottom: 0; padding: 0; }
+}
+.leiste-titel { font-size: var(--fs-xs); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--color-text-muted); width: 100%; }
+
+.wz { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-width: 4.4rem; min-height: 3.1rem; padding: .25rem .3rem; border: 2px solid transparent; border-radius: var(--radius-s); background: var(--color-bg-light); color: var(--color-secondary-dark); font: inherit; font-size: var(--fs-s); font-weight: 700; cursor: pointer; }
+.wz svg { width: 1.5rem; height: 1.5rem; }
+.wz[aria-pressed="true"] { background: var(--color-primary); color: var(--color-white); }
+.wz[disabled] { opacity: .4; cursor: not-allowed; }
+.wz--icon { min-width: var(--touch); min-height: var(--touch); padding: .2rem; }
+.wz-beschr { font-size: var(--fs-xs); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); writing-mode: vertical-rl; transform: rotate(180deg); }
+.wz--klein { min-width: var(--touch-min); min-height: var(--touch-min); flex-direction: row; gap: .35rem; padding: .25rem .6rem; }
+@media (hover: hover) { .wz:not([disabled]):not([aria-pressed="true"]):hover { border-color: var(--color-primary); } }
+
+.eig { display: inline-flex; flex-direction: column; gap: .1rem; }
+.eig > span { font-size: var(--fs-xs); font-weight: 800; color: var(--color-text-muted); }
+.eig select.eingabe, .eig input.eingabe { min-height: var(--touch-min); padding: .2rem .5rem; }
+.eig input.eingabe--kurz { width: 5rem; font-family: var(--font-mono); text-align: center; }
+.eig input.eingabe--text { width: 12rem; }
+.farbknopf { display: inline-flex; align-items: center; gap: .45rem; min-height: var(--touch-min); padding: .2rem .6rem; border: 2px solid var(--color-bg-grey); border-radius: var(--radius-s); background: var(--color-white); font: inherit; cursor: pointer; }
+.farbknopf[disabled] { opacity: .4; cursor: not-allowed; }
+.farbfeld { width: 1.4rem; height: 1.4rem; border-radius: 4px; border: 1px solid var(--color-text-muted); flex-shrink: 0; }
+.farbfeld--transparent { background: repeating-conic-gradient(var(--color-bg-grey) 0 25%, var(--color-white) 0 50%) 0 0 / 10px 10px; }
+
+.palette { position: fixed; z-index: 50; display: none; grid-template-columns: repeat(6, 4.2rem); gap: .3rem; padding: .6rem; background: var(--color-white); border: 1px solid var(--color-bg-grey); border-radius: var(--radius); box-shadow: var(--shadow-l); }
+.palette.offen { display: grid; }
+.palette button { display: flex; flex-direction: column; align-items: center; gap: .2rem; min-height: var(--touch-min); padding: .25rem; border: 2px solid transparent; border-radius: var(--radius-s); background: var(--color-white); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.palette button .farbfeld { width: 1.8rem; height: 1.8rem; }
+.palette button.aktiv { border-color: var(--color-primary); }
+@media (hover: hover) { .palette button:hover { background: var(--color-bg-light); } }
+
+.flaeche-rahmen { background: var(--color-bg-light); border: 1px solid var(--color-bg-grey); border-radius: var(--radius); padding: .5rem .5rem .1rem; }
+#zeichenflaeche { width: 100%; height: auto; max-height: max(16rem, calc(100vh - 18rem)); touch-action: none; user-select: none; display: block; }
+#zeichenflaeche.zeichnen { cursor: crosshair; }
+.status { display: flex; justify-content: space-between; align-items: center; gap: .25rem 1rem; flex-wrap: wrap; margin-top: .2rem; }
+.status .mono { font-size: var(--fs-s); }
+.status-rechts { display: flex; gap: 1rem; align-items: center; }
+.raster-schalter { display: inline-flex; align-items: center; gap: .4rem; min-height: var(--touch-min); font-size: var(--fs-s); font-weight: 700; cursor: pointer; }
+.raster-schalter input { width: 20px; height: 20px; accent-color: var(--color-primary); }
+
+.konsole { position: relative; }
+.konsole-zeile { display: flex; gap: .5rem; }
+.konsole-zeile .eingabe { flex: 1; font-family: var(--font-mono); }
+.signatur { min-height: 1.6rem; margin-top: .3rem; font-family: var(--font-mono); font-size: var(--fs-s); color: var(--color-text-muted); }
+.signatur b { color: var(--color-primary); }
+.vorschlaege { position: absolute; left: 0; right: 0; bottom: calc(100% + .25rem); z-index: 40; list-style: none; padding: .3rem; margin: 0; max-height: 18rem; overflow-y: auto; background: var(--color-white); border: 1px solid var(--color-bg-grey); border-radius: var(--radius); box-shadow: var(--shadow-l); display: none; }
+.vorschlaege.offen { display: block; }
+.vorschlaege li { margin: 0; padding: .45rem .7rem; border-radius: var(--radius-s); cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+.vorschlaege li + li { margin-top: 0; }
+.vorschlaege li.aktiv { background: var(--color-secondary-light); }
+.vorschlaege .v-haupt { font-family: var(--font-mono); }
+.vorschlaege .v-info { font-size: var(--fs-s); color: var(--color-text-muted); text-align: right; }
+
+.analyse { background: var(--color-white); border: 1px solid var(--color-bg-grey); border-radius: var(--radius); box-shadow: var(--shadow-s); overflow: hidden; }
+.reiter { display: flex; border-bottom: 1px solid var(--color-bg-grey); background: var(--color-bg-light); overflow-x: auto; }
+.reiter button { flex: 1 1 auto; min-height: var(--touch); padding: .55rem .5rem; border: 0; border-bottom: 3px solid transparent; background: transparent; font: inherit; font-size: .9em; font-weight: 800; line-height: 1.2; white-space: nowrap; color: var(--color-text-muted); cursor: pointer; }
+.reiter button[aria-selected="true"] { color: var(--color-primary); border-bottom-color: var(--color-primary); background: var(--color-white); }
+.reiter-inhalt { height: max(14rem, calc(100vh - 30rem)); overflow-y: auto; padding: .6rem .8rem; }
+.reiter-fuss { display: flex; gap: .5rem; justify-content: flex-end; padding: .4rem .6rem; border-top: 1px solid var(--color-bg-grey); }
+.reiter-fuss .knopf { min-height: var(--touch-min); padding: 0 .8rem; }
+
+.protokoll { font-family: var(--font-mono); font-size: var(--fs-s); }
+.p-zeile { display: flex; gap: .5rem; align-items: baseline; padding: .2rem .35rem; border-radius: 4px; cursor: pointer; word-break: break-word; }
+@media (hover: hover) { .p-zeile:hover { background: var(--color-bg-light); } }
+.p-quelle { flex-shrink: 0; font-size: var(--fs-xs); font-family: var(--font-text); font-weight: 800; padding: 0 .35rem; border-radius: 999px; background: var(--color-bg-light); color: var(--color-text-muted); }
+.p-quelle--eingabe { background: var(--color-secondary-light); color: var(--color-teal-text); }
+.p-block { border-left: 3px solid var(--color-secondary-teal); margin: .35rem 0; padding-left: .2rem; }
+.p-neu { font-weight: 700; color: var(--color-secondary-dark); }
+.p-hinweis { color: var(--color-text-muted); font-family: var(--font-text); font-style: italic; padding: .2rem .35rem; }
+.p-fehler { background: var(--color-warning-light); color: var(--color-warning-text); border-radius: var(--radius-s); padding: .45rem .6rem; margin: .3rem 0; font-family: var(--font-text); font-size: var(--fs-s); }
+.p-fehler code { font-family: var(--font-mono); font-weight: 700; }
+.pn-obj { color: var(--color-secondary-dark); font-weight: 700; }
+.pn-meth { color: var(--color-primary); font-weight: 700; }
+.pn-wert { color: var(--color-teal-text); }
+.pn-klasse { color: var(--color-primary); font-weight: 700; }
+
+.baum, .baum ul { list-style: none; margin: 0; padding: 0; }
+.baum ul { margin-left: 1.1rem; border-left: 2px solid var(--color-bg-grey); padding-left: .6rem; }
+.baum li { margin: 0; }
+.baum li + li { margin-top: 0; }
+.baum button { display: inline-block; min-height: 2.2rem; padding: .2rem .5rem; margin: .1rem 0; border: 2px solid transparent; border-radius: var(--radius-s); background: transparent; font-family: var(--font-mono); font-size: var(--fs-s); cursor: pointer; text-align: left; }
+.baum button.gewaehlt { border-color: var(--color-primary); background: var(--color-secondary-light); }
+.baum .baum-rel { font-size: var(--fs-xs); color: var(--color-text-muted); font-style: italic; margin-left: .3rem; }
+
+.karten-wahl { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .7rem; }
+.karten-wahl button { min-height: var(--touch-min); padding: 0 .6rem; border: 2px solid var(--color-bg-grey); border-radius: 999px; background: var(--color-white); font-family: var(--font-mono); font-size: var(--fs-s); cursor: pointer; }
+.karten-wahl button[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-white); }
+
+.karte-uml { display: inline-block; min-width: 15rem; max-width: 100%; border: 2px solid var(--color-secondary-dark); background: var(--color-white); font-family: var(--font-mono); font-size: var(--fs-s); margin: 0 .5rem .6rem 0; vertical-align: top; }
+.karte-uml > div { padding: .3rem .6rem; }
+.karte-uml > div + div { border-top: 2px solid var(--color-secondary-dark); }
+.karte-uml .k-kopf { font-weight: 800; text-align: center; color: var(--color-secondary-dark); }
+.karte-uml--objekt { border-radius: var(--radius); border-color: var(--color-secondary-teal); }
+.karte-uml--objekt > div + div { border-top-color: var(--color-secondary-teal); }
+.karte-uml--objekt .k-kopf { text-decoration: underline; text-underline-offset: 3px; }
+.karte-uml .k-wert { color: var(--color-primary); }
+.karte-uml .k-meth { display: block; width: 100%; text-align: left; border: 0; background: transparent; font: inherit; padding: .1rem 0; cursor: pointer; color: var(--color-text); }
+@media (hover: hover) { .karte-uml .k-meth:hover { color: var(--color-primary); text-decoration: underline; } }
+.objektkarten { padding: .6rem .8rem; border-top: 1px solid var(--color-bg-grey); }
+.objektkarten .rubrik { margin-bottom: .4rem; }
+#dateiOeffnen { display: none; }
+.auftrag-text { white-space: pre-wrap; margin-top: .15rem; }
+.status-links { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; flex: 1 1 18rem; }
+.status-rechts { flex-wrap: nowrap; }
+.auftrag { padding: .6rem 1rem; }
+.spalte:has(#auftragBox:not([hidden])) #zeichenflaeche { max-height: max(14rem, calc(100vh - 23rem)); }
+.modus-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .15rem .6rem; border-radius: 999px; background: var(--color-note-light); color: var(--color-note-text); font-size: var(--fs-s); font-weight: 800; }
+.dialog-hintergrund { position: fixed; inset: 0; z-index: 100; background: rgba(0, 24, 53, .45); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.dialog { background: var(--color-white); border-radius: var(--radius); box-shadow: var(--shadow-l); padding: 1.2rem 1.4rem; width: min(40rem, 100%); max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: .8rem; }
+.dialog h2 { margin: 0; }
+#einstInhalt, #einstSperre { display: flex; flex-direction: column; gap: .8rem; }
+#einstInhalt[hidden], #einstSperre[hidden] { display: none; }
+.eig--breit { display: flex; width: 100%; }
+.eig--breit .eingabe { width: 100%; font: inherit; }
+.einst-gruppe { border: 1px solid var(--color-bg-grey); border-radius: var(--radius-s); padding: .6rem .9rem; margin: 0; display: flex; flex-direction: column; gap: .5rem; }
+.einst-gruppe legend { font-weight: 800; padding: 0 .3rem; }
+.einst-option { display: flex; gap: .7rem; align-items: flex-start; min-height: var(--touch-min); cursor: pointer; }
+.einst-option input { width: 22px; height: 22px; margin-top: .15rem; accent-color: var(--color-primary); flex-shrink: 0; }
+.einst-fehler { color: var(--color-warning-text); font-weight: 700; min-height: 1.2em; margin: 0; }
+.einst-datei { border: 1px solid var(--color-bg-grey); border-radius: var(--radius-s); padding: .5rem .9rem; }
+.einst-datei summary { min-height: var(--touch-min); display: flex; align-items: center; font-weight: 800; cursor: pointer; }
+.einst-datei[open] { display: flex; flex-direction: column; gap: .5rem; padding-bottom: .9rem; }
+.einst-zeile { display: flex; gap: .5rem; align-items: flex-end; flex-wrap: wrap; }
+#dateiInhalt { width: 100%; font-family: var(--font-mono); font-size: var(--fs-s); }
+.dialog-knoepfe { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+</style>
+</head>
+<body data-thema="nt6_objektzeichner">
+
+<header class="kopf kopf--werkzeug">
+  <h1>Objekt-<span class="akzent">Zeichner</span></h1>
+  <div class="kopf-knoepfe">
+    <button class="knopf knopf--zweit" id="knopfNeu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg>Neu</button>
+    <button class="knopf knopf--zweit" id="knopfOeffnen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Öffnen</button>
+    <button class="knopf knopf--zweit" id="knopfSpeichern" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v6h8V3M7 21v-7h10v7"/></svg>Speichern</button>
+    <button class="knopf knopf--zweit" id="knopfSvg" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Als Bild (SVG)</button>
+    <button class="knopf knopf--zweit" id="knopfAnalyse" type="button" aria-pressed="false" aria-controls="analyseSpalte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M17.5 8h1M17.5 11h1M17.5 14h1"/></svg><span id="analyseText">Analyse einblenden</span></button>
+    <button class="knopf knopf--zweit knopf--icon" id="knopfEinstellungen" type="button" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <input type="file" id="dateiOeffnen" accept=".json,application/json">
+  </div>
+</header>
+<div class="streifen"></div>
+
+<main class="app ohne-analyse">
+  <section class="spalte" aria-label="Zeichenbereich">
+
+    <div class="auftrag" id="auftragBox" hidden><span class="icon icon--ziel" aria-hidden="true"></span><div><strong>Arbeitsauftrag</strong><div id="auftragText" class="auftrag-text"></div></div></div>
+    <div class="arbeitsbereich">
+    <div class="leiste leiste--senkrecht" role="toolbar" aria-label="Werkzeuge" aria-orientation="vertical">
+      <div class="leiste-gruppe" id="werkzeuge"></div>
+      <div class="leiste-gruppe">
+        <button class="wz wz--icon" type="button" id="knopfRueck" title="Rückgängig (Strg+Z)" aria-label="Rückgängig">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <button class="wz wz--icon" type="button" id="knopfLoeschen" title="Auswahl löschen (Entf)" aria-label="Löschen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/></svg></button>
+      </div>
+      <div class="leiste-gruppe" aria-label="Ebenen">
+        <button class="wz wz--icon" type="button" data-ebene="bringeGanzNachVorne" title="ganz nach vorne" aria-label="ganz nach vorne">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14M12 21V9M7 14l5-5 5 5"/></svg></button>
+        <button class="wz wz--icon" type="button" data-ebene="bringeNachVorne" title="eine Ebene nach vorne" aria-label="eine Ebene nach vorne">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V6M7 11l5-5 5 5"/></svg></button>
+        <button class="wz wz--icon" type="button" data-ebene="bringeNachHinten" title="eine Ebene nach hinten" aria-label="eine Ebene nach hinten">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v14M7 13l5 5 5-5"/></svg></button>
+        <button class="wz wz--icon" type="button" data-ebene="bringeGanzNachHinten" title="ganz nach hinten" aria-label="ganz nach hinten">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h14M12 3v12M7 10l5 5 5-5"/></svg></button>
+      </div>
+      <div class="leiste-gruppe" aria-label="Gruppe">
+        <button class="wz wz--icon" type="button" id="knopfGruppieren" title="Gruppieren (mindestens zwei Objekte auswählen)" aria-label="Gruppieren">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="2" stroke-dasharray="3 3"/><rect x="6" y="6" width="6" height="6"/><circle cx="15.5" cy="15.5" r="3"/></svg></button>
+        <button class="wz wz--icon" type="button" id="knopfAufloesen" title="Gruppe auflösen" aria-label="Gruppe auflösen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="8" height="8"/><circle cx="17" cy="17" r="4.5"/><path d="M14 4l6 6M20 4l-6 6"/></svg></button>
+      </div>
+    </div>
+
+    <div class="flaeche-rahmen">
+      <svg id="zeichenflaeche" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" role="img" aria-label="Zeichenfläche">
+        <defs>
+          <pattern id="rasterMuster" width="10" height="10" patternUnits="userSpaceOnUse">
+            <path d="M10 0H0V10" fill="none" stroke="var(--color-bg-grey)" stroke-width="0.6"/>
+          </pattern>
+        </defs>
+        <rect id="dokHintergrund" x="0" y="0" width="800" height="560"/>
+        <rect id="rasterFlaeche" x="0" y="0" width="800" height="560" fill="url(#rasterMuster)" pointer-events="none" display="none"/>
+        <g id="ebeneObjekte"></g>
+        <g id="ebeneAuswahl"></g>
+      </svg>
+      <div class="status">
+        <span class="status-links"><span class="modus-chip" id="modusChip" hidden><span class="icon icon--schloss" aria-hidden="true"></span><span id="modusText"></span></span><span class="neben" id="statusText">Wähle ein Werkzeug und ziehe auf der Zeichenfläche.</span></span>
+        <span class="status-rechts"><label class="raster-schalter"><input type="checkbox" id="knopfRaster"> Raster (10er-Schritte)</label><span class="mono neben" id="statusPos">x = –  y = –</span></span>
+      </div>
+    </div>
+    </div>
+
+    <div class="leiste" role="toolbar" aria-label="Attribute des ausgewählten Objekts" id="attributLeiste" hidden>
+      <div class="leiste-gruppe" id="formGruppe">
+        <label class="eig" id="eigFuell"><span id="beschrFuell">Füllfarbe</span><button class="farbknopf" type="button" id="fbFuell" data-methode="setzeFüllfarbe"></button></label>
+        <label class="eig" id="eigLinie"><span>Linienfarbe</span><button class="farbknopf" type="button" id="fbLinie" data-methode="setzeLinienfarbe"></button></label>
+        <label class="eig" id="eigStaerke"><span>Stärke</span><select class="eingabe" id="selStaerke" data-methode="setzeLinienstärke"></select></label>
+        <label class="eig" id="eigArt"><span>Linienart</span><select class="eingabe" id="selArt" data-methode="setzeLinienart"></select></label>
+        <label class="eig" id="eigWinkel"><span>Drehwinkel</span><input class="eingabe eingabe--kurz" id="inWinkel" inputmode="decimal" autocomplete="off" data-methode="setzeDrehwinkel"></label>
+        <label class="eig" id="eigEcken"><span>Eckenzahl</span><select class="eingabe" id="selEcken" data-methode="setzeEckenzahl"></select></label>
+        <label class="eig" id="eigGeschlossen"><span>Geschlossen</span><select class="eingabe" id="selGeschlossen" data-methode="setzeGeschlossen"></select></label>
+        <label class="eig" id="eigAusrichten"><span>Ausrichten</span>
+          <select class="eingabe" id="selAusrichten">
+            <option value="">mehrere …</option>
+            <option value="links">linksbündig</option>
+            <option value="hmitte">horizontal zentriert</option>
+            <option value="rechts">rechtsbündig</option>
+            <option value="oben">oben</option>
+            <option value="vmitte">vertikal zentriert</option>
+            <option value="unten">unten</option>
+          </select></label>
+      </div>
+      <div class="leiste-gruppe" id="textGruppe">
+        <label class="eig" id="eigText"><span>Text</span><input class="eingabe eingabe--text" id="inText" autocomplete="off" data-methode="setzeText"></label>
+        <label class="eig" id="eigSchrift"><span>Schriftart</span><select class="eingabe" id="selSchrift" data-methode="setzeSchriftart"></select></label>
+        <label class="eig" id="eigGroesse"><span>Größe</span><select class="eingabe" id="selGroesse" data-methode="setzeSchriftgröße"></select></label>
+        <label class="eig" id="eigSchriftfarbe"><span>Schriftfarbe</span><button class="farbknopf" type="button" id="fbSchrift" data-methode="setzeSchriftfarbe"></button></label>
+        <label class="eig" id="eigStil"><span>Schriftstil</span><select class="eingabe" id="selStil" data-methode="setzeSchriftstil"></select></label>
+        <label class="eig" id="eigAusr"><span>Ausrichtung</span><select class="eingabe" id="selAusr" data-methode="setzeAusrichtung"></select></label>
+      </div>
+    </div>
+
+    <div class="konsole">
+      <ul class="vorschlaege" id="vorschlaege" role="listbox" aria-label="Vorschläge"></ul>
+      <div class="konsole-zeile">
+        <input class="eingabe" id="eingabe" autocomplete="off" spellcheck="false" aria-label="Methodenaufruf eingeben"
+               placeholder="Hier kannst du eigene Methodenaufrufe eingeben, z. B. kreis1.setzeFüllfarbe(rot)">
+        <button class="knopf" type="button" id="knopfAusfuehren">Ausführen</button>
+      </div>
+      <div class="signatur" id="signatur" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <aside class="spalte" aria-label="Analyse" id="analyseSpalte">
+    <div class="analyse">
+      <div class="reiter" role="tablist">
+        <button role="tab" aria-selected="true" data-reiter="protokoll">Methodenaufrufe</button>
+        <button role="tab" aria-selected="false" data-reiter="baum">Objektbaum</button>
+        <button role="tab" aria-selected="false" data-reiter="klassen">Klassenkarten</button>
+      </div>
+      <div class="reiter-inhalt" id="reiterInhalt">
+        <div id="rProtokoll" class="protokoll" aria-live="polite"></div>
+        <div id="rBaum" hidden></div>
+        <div id="rKlassen" hidden></div>
+      </div>
+      <div class="reiter-fuss" id="protokollFuss">
+        <button class="knopf knopf--zweit" type="button" id="knopfKopieren">Protokoll kopieren</button>
+        <button class="knopf knopf--zweit" type="button" id="knopfLeeren">Protokoll leeren</button>
+      </div>
+      <div class="objektkarten">
+        <div class="rubrik">Objektkarte</div>
+        <div id="objektkarten"></div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="dialog-hintergrund" id="einstDialog" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="einstTitel">
+    <h2 id="einstTitel">Einstellungen für Lehrkräfte</h2>
+    <div id="einstSperre" hidden>
+      <p id="einstSperreText">Diese Zeichnung ist mit dem Lehrkraft-Kennwort geschützt.</p>
+      <label class="eig eig--breit"><span>Kennwort</span><input class="eingabe" type="password" id="einstKennwortPruefen" autocomplete="off"></label>
+      <p class="einst-fehler" id="einstFehler" role="alert"></p>
+      <div class="dialog-knoepfe"><button class="knopf knopf--zweit" type="button" data-dialog="abbrechen">Abbrechen</button><button class="knopf" type="button" id="einstEntsperren">Entsperren</button></div>
+    </div>
+    <div id="einstInhalt">
+      <fieldset class="einst-gruppe">
+        <legend>Erlaubte Maus-Interaktion</legend>
+        <label class="einst-option"><input type="checkbox" id="einstErzeugen"> <span><b>Objekte erzeugen, löschen und gruppieren</b><br><span class="neben">Werkzeuge (Rechteck, Kreis, …), Löschen, Gruppieren und Gruppe auflösen</span></span></label>
+        <label class="einst-option"><input type="checkbox" id="einstAendern"> <span><b>Objekte mit der Maus verändern</b><br><span class="neben">Verschieben, Größe ändern, Punkte versetzen, Attributleiste, Ebenen, Ausrichten, Pfeiltasten</span></span></label>
+        <p class="neben">Auswählen per Klick bleibt immer möglich, damit die Objektkarte sichtbar ist. Methodenaufrufe über die Eingabezeile sind immer erlaubt.</p>
+      </fieldset>
+      <label class="eig eig--breit"><span>Arbeitsauftrag (erscheint über der Zeichenfläche, leer = kein Auftrag)</span><textarea class="eingabe" id="einstAuftrag" rows="3"></textarea></label>
+      <label class="einst-option"><input type="checkbox" id="einstSchutz"> <span><b>Einstellungen mit dem Lehrkraft-Kennwort schützen</b><br><span class="neben" id="einstSchutzInfo"></span></span></label>
+      <details class="einst-datei">
+        <summary>Lehrkraft-Kennwort festlegen oder ändern</summary>
+        <p class="neben">Das Kennwort steht nicht in den Zeichnungen, sondern in der Datei <code>lehrkraft.js</code> im selben Ordner wie <code>index.html</code>, z. B. auf dem Schulserver. Ein neues Kennwort gilt sofort für alle geschützten Zeichnungen.</p>
+        <div class="einst-zeile">
+          <label class="eig"><span>Neues Kennwort</span><input class="eingabe" type="password" id="neuKennwort1" autocomplete="new-password"></label>
+          <label class="eig"><span>Wiederholen</span><input class="eingabe" type="password" id="neuKennwort2" autocomplete="new-password"></label>
+          <button class="knopf knopf--zweit" type="button" id="knopfDateiErzeugen">Datei erzeugen</button>
+        </div>
+        <p class="einst-fehler" id="neuFehler" role="alert"></p>
+        <div id="dateiErgebnis" hidden>
+          <p class="neben">Ersetze damit die Datei <code>lehrkraft.js</code> neben <code>index.html</code> und lade die Seite neu.</p>
+          <textarea class="eingabe mono" id="dateiInhalt" rows="5" readonly></textarea>
+          <div class="dialog-knoepfe"><button class="knopf knopf--zweit" type="button" id="knopfDateiKopieren">Inhalt kopieren</button><button class="knopf knopf--zweit" type="button" id="knopfDateiLaden">lehrkraft.js herunterladen</button></div>
+        </div>
+      </details>
+      <p class="neben">Sperren und Arbeitsauftrag werden mit der Zeichnung gespeichert. Speichere die Datei anschließend mit „Speichern“ und gib sie an die Klasse weiter.</p>
+      <div class="dialog-knoepfe"><button class="knopf knopf--zweit" type="button" data-dialog="abbrechen">Abbrechen</button><button class="knopf" type="button" id="einstUebernehmen">Übernehmen</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="palette" id="palette" role="dialog" aria-label="Farbe wählen"></div>
+
+<script src="lehrkraft.js"></script>
+<script src="objektzeichner.js"></script>
+</body>
+</html>
