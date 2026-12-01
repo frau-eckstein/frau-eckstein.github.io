@@ -1458,10 +1458,16 @@ document.getElementById('auftragKnopf').addEventListener('click', e => {
 const UEBUNGEN = Array.isArray(window.OBJEKTZEICHNER_UEBUNGEN) ? window.OBJEKTZEICHNER_UEBUNGEN : [];
 const uebDialog = document.getElementById('uebDialog');
 let uebVorher = null;
-function sperrText(e) {
+// Übungen mit Sperren werden automatisch mit dem Lehrkraft-Kennwort geschützt, sobald eine
+// eingerichtete lehrkraft.js vorhanden ist (Schulserver). Ohne sie bleiben sie frei (Online-Fassung).
+// Abschalten je Übung in uebungen.js mit  schutz: false
+const mitSperre = e => e.erzeugen === false || e.mausAendern === false;
+const wirdGeschuetzt = u => !!LEHRKRAFT && u.schutz !== false && mitSperre((u.zustand && u.zustand.einstellungen) || {});
+function sperrText(e, geschuetzt) {
   const t = [];
   if (e.erzeugen === false) t.push('keine neuen Objekte');
   if (e.mausAendern === false) t.push('Ändern nur mit Punktnotation');
+  if (geschuetzt) t.push('mit Lehrkraft-Kennwort geschützt');
   return t.length ? t.join(', ') : 'keine Sperren';
 }
 function oeffneUebungen() {
@@ -1469,7 +1475,7 @@ function oeffneUebungen() {
   const liste = document.getElementById('uebListe');
   liste.innerHTML = UEBUNGEN.length ? UEBUNGEN.map((u, i) =>
     `<li><div class="ueb-text"><div class="ueb-titel">${esc(u.titel)}<span class="ueb-stufe">${esc(u.stufe || '')}</span></div>` +
-    `<div class="neben">${esc(u.beschreibung || '')}</div><div class="klein ueb-sperre">${esc(sperrText((u.zustand && u.zustand.einstellungen) || {}))}</div></div>` +
+    `<div class="neben">${esc(u.beschreibung || '')}</div><div class="klein ueb-sperre">${esc(sperrText((u.zustand && u.zustand.einstellungen) || {}, wirdGeschuetzt(u)))}</div></div>` +
     `<button class="knopf" type="button" data-uebung="${i}">Laden</button></li>`).join('')
     : '<li>Es wurden keine Übungen gefunden (Datei uebungen.js fehlt).</li>';
   uebDialog.hidden = false;
@@ -1481,6 +1487,7 @@ function ladeUebung(i) {
   merkeUndo();
   const einst = zustand.einstellungen;
   zustand = zustandPruefen(JSON.parse(JSON.stringify(u.zustand)));
+  if (wirdGeschuetzt(u)) zustand.einstellungen.geschuetzt = true;
   // Rückgängig nach dem Laden soll die Einstellungen der Übung nicht übernehmen
   undoStapel[undoStapel.length - 1] = JSON.stringify(Object.assign(JSON.parse(undoStapel[undoStapel.length - 1]), { einstellungen: einst }));
   auswahl = []; zug = null; vorschau = null; aktion = null;

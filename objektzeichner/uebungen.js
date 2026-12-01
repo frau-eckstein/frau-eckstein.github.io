@@ -6,6 +6,11 @@
 // Eigene Übung ergänzen: Zeichnung im Objekt-Zeichner bauen, „Speichern“,
 // aus der json-Datei den Inhalt von "zustand" kopieren und unten als neuen
 // Eintrag mit titel, stufe und beschreibung einfügen.
+//
+// Kennwortschutz: Übungen mit Sperren werden automatisch mit dem Lehrkraft-Kennwort
+// geschützt, sobald neben index.html eine eingerichtete lehrkraft.js liegt.
+// Ohne diese Datei (z. B. Online-Fassung) bleiben sie ungeschützt.
+// Für eine einzelne Übung abschalten:  schutz: false
 (function () {
   // kleine Bauhelfer, damit die Szenen lesbar bleiben
   const linie = (farbe, staerke) => ({ Linienfarbe: farbe, Linienstärke: staerke, Linienart: 'durchgezogen' });
@@ -29,25 +34,8 @@
 
   window.OBJEKTZEICHNER_UEBUNGEN = [
     {
-      titel: 'Die Ampel ist ausgefallen',
-      stufe: 'Basis',
-      beschreibung: 'Attributwerte mit setzeFüllfarbe ändern. Nur Punktnotation.',
-      zustand: zeichnung('hellblau', [
-        R(2, 385, 410, 30, 150, 'grau'),
-        R(1, 340, 80, 120, 330, 'dunkelgrau'),
-        K(1, 400, 145, 38, 'grau'),
-        K(2, 400, 245, 38, 'grau'),
-        K(3, 400, 345, 38, 'grau')
-      ], { ...NUR_PUNKTNOTATION, auftrag:
-        'Die Ampel ist ausgefallen! Schalte sie nur mit Methodenaufrufen wieder ein.\n' +
-        '1. Klicke die Lampen an und lies in der Objektkarte ihre Namen ab.\n' +
-        '2. Färbe die obere Lampe rot, die mittlere gelb und die untere grün.\n' +
-        '3. Schalte die Ampel auf „Halt“: Nur die obere Lampe leuchtet, die beiden anderen werden wieder grau.\n' +
-        'Zusatz: Färbe das Gehäuse schwarz.' })
-    },
-    {
-      titel: 'Mission Schneemann',
-      stufe: 'Basis bis Standard',
+titel: 'Mission Schneemann',
+      stufe: 'Einstieg',
       beschreibung: 'Vorlage zur Stunde „Einführung Methoden“. Keine Sperren, damit Aufgabe 1 (Symbolleiste) und Aufgabe 4 (neue Kreise) funktionieren.',
       zustand: zeichnung('hellgrün', [
         K(7, 680, 90, 15, 'grau', linie('grau', 0)),
@@ -67,8 +55,25 @@
         'Mond groß und gelb · Text „Frohe Winterzeit!“ in Weiß.' })
     },
     {
-      titel: 'Das Haus ist zerfallen',
-      stufe: 'Standard',
+      titel: 'Stromausfall Ampel',
+      stufe: 'Basis',
+      beschreibung: 'Attributwerte mit setzeFüllfarbe ändern. Nur Punktnotation.',
+      zustand: zeichnung('hellblau', [
+        R(2, 385, 410, 30, 150, 'grau'),
+        R(1, 340, 80, 120, 330, 'dunkelgrau'),
+        K(1, 400, 145, 38, 'grau'),
+        K(2, 400, 245, 38, 'grau'),
+        K(3, 400, 345, 38, 'grau')
+      ], { ...NUR_PUNKTNOTATION, auftrag:
+        'Die Ampel ist ausgefallen! Schalte sie nur mit Methodenaufrufen wieder ein.\n' +
+        '1. Klicke die Lampen an und lies in der Objektkarte ihre Namen ab.\n' +
+        '2. Färbe die obere Lampe rot, die mittlere gelb und die untere grün.\n' +
+        '3. Schalte die Ampel auf „Halt“: Nur die obere Lampe leuchtet, die beiden anderen werden wieder grau.\n' +
+        'Zusatz: Färbe das Gehäuse schwarz.' })
+    },
+    {
+titel: 'Zerfallenes Haus',
+      stufe: 'Basis',
       beschreibung: 'Positionen setzen (setzePosition, setzeMittelpunkt) und Ebenen ändern. Nur Punktnotation.',
       zustand: zeichnung('hellblau', [
         K(1, 680, 445, 45, 'gelb', linie('orange', 3)),
@@ -86,7 +91,7 @@
         'Zusatz: Färbe die Tür dunkelrot und gib dem Dach einen schwarzen Rand der Stärke 4.' })
     },
     {
-      titel: 'Startklar zum Mond',
+titel: 'Startklar zum Mond',
       stufe: 'Erweiterung',
       beschreibung: 'Gruppe als Objekt: verschiebe und strecke für die ganze Gruppe; ein Teil passend anfügen. Nur Punktnotation.',
       zustand: zeichnung('dunkelblau', [
@@ -110,6 +115,7 @@
         '3. Vergrößere die Rakete mit der Methode strecke auf das 1,5-Fache.\n' +
         '4. Die Flamme liegt noch unten links. Setze sie mit setzeMittelpunkt genau unter die Rakete.\n' +
         '5. Begründe, warum du die ganze Rakete nicht mit einem einzigen Aufruf von setzeFüllfarbe einfärben kannst.' })
+    
     }
   ];
 })();
