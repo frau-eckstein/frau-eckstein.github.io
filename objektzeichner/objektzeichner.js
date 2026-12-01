@@ -1407,14 +1407,10 @@ const resetDialog = document.getElementById('resetDialog');
 let resetVorher = null;
 function oeffneReset() {
   resetVorher = document.activeElement;
-  const e = zustand.einstellungen;
-  // geschützte Zeichnung: nur mit Kennwort, sonst wäre jede Sperre mit einem Klick aufgehoben
-  const schutz = istGeschuetzt(e) && (!!LEHRKRAFT || !!e.kennwort);
+  // Zurücksetzen ist immer ohne Kennwort möglich (auch bei geschützten Zeichnungen),
+  // damit die Kinder trotz Speicherung im Browser selbstständig neu beginnen können.
   resetDialog.hidden = false;
-  document.getElementById('resetSchutz').hidden = !schutz;
-  document.getElementById('resetFehler').textContent = '';
-  const f = document.getElementById('resetKennwort'); f.value = '';
-  (schutz ? f : document.getElementById('resetBestaetigen')).focus();
+  document.getElementById('resetBestaetigen').focus();
 }
 function schliesseReset() { resetDialog.hidden = true; if (resetVorher && resetVorher.focus) resetVorher.focus(); }
 function zuruecksetzen() {
@@ -1433,17 +1429,12 @@ function zuruecksetzen() {
   status('Der Objekt-Zeichner wurde zurückgesetzt. Alle Schaltflächen sind wieder freigegeben.');
 }
 function resetBestaetigen() {
-  if (!document.getElementById('resetSchutz').hidden && !kennwortStimmt(document.getElementById('resetKennwort').value)) {
-    document.getElementById('resetFehler').textContent = 'Das Kennwort stimmt nicht.';
-    document.getElementById('resetKennwort').select(); return;
-  }
   resetDialog.hidden = true;
   zuruecksetzen();
 }
 document.getElementById('knopfReset').addEventListener('click', oeffneReset);
 resetDialog.addEventListener('click', e => { if (e.target === resetDialog || e.target.closest('[data-dialog="abbrechen"]')) schliesseReset(); });
 document.getElementById('resetBestaetigen').addEventListener('click', resetBestaetigen);
-document.getElementById('resetKennwort').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); resetBestaetigen(); } });
 
 /* ══ Analysebereich ein-/ausblenden ═════════════════════════════ */
 const knopfAnalyse = document.getElementById('knopfAnalyse');
