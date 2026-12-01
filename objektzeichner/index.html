@@ -66,7 +66,7 @@
 .palette button.aktiv { border-color: var(--color-primary); }
 @media (hover: hover) { .palette button:hover { background: var(--color-bg-light); } }
 
-.flaeche-rahmen { background: var(--color-bg-light); border: 1px solid var(--color-bg-grey); border-radius: var(--radius); padding: .5rem .5rem .1rem; }
+.flaeche-rahmen { position: relative; background: var(--color-bg-light); border: 1px solid var(--color-bg-grey); border-radius: var(--radius); padding: .5rem .5rem .1rem; }
 #zeichenflaeche { width: 100%; height: auto; max-height: max(16rem, calc(100vh - 18rem)); touch-action: none; user-select: none; display: block; }
 #zeichenflaeche.zeichnen { cursor: crosshair; }
 .status { display: flex; justify-content: space-between; align-items: center; gap: .25rem 1rem; flex-wrap: wrap; margin-top: .2rem; }
@@ -137,6 +137,15 @@
 .objektkarten .rubrik { margin-bottom: .4rem; }
 #dateiOeffnen { display: none; }
 .auftrag-text { white-space: pre-wrap; margin-top: .15rem; }
+.auftrag-inhalt { flex: 1; min-width: 0; }
+.auftrag-kopf { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.auftrag-knopf { display: inline-flex; align-items: center; justify-content: center; width: var(--touch-min); height: var(--touch-min); margin: -.5rem -.4rem -.5rem 0; padding: 0; border: 2px solid transparent; border-radius: 50%; background: transparent; color: var(--color-note-text); cursor: pointer; flex-shrink: 0; }
+.auftrag-knopf svg { width: 1.4rem; height: 1.4rem; transition: transform .2s ease; }
+.auftrag.eingeklappt .auftrag-knopf svg { transform: rotate(180deg); }
+.auftrag-knopf:focus-visible { border-color: var(--color-note); outline: none; }
+@media (hover: hover) { .auftrag-knopf:hover { background: var(--color-note-light); border-color: var(--color-note); } }
+@media (prefers-reduced-motion: reduce) { .auftrag-knopf svg { transition: none; } }
+.auftrag.eingeklappt .auftrag-text { display: none; }
 .status-links { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; flex: 1 1 18rem; }
 .status-rechts { flex-wrap: nowrap; }
 .auftrag { padding: .6rem 1rem; }
@@ -153,12 +162,22 @@
 .einst-gruppe legend { font-weight: 800; padding: 0 .3rem; }
 .einst-option { display: flex; gap: .7rem; align-items: flex-start; min-height: var(--touch-min); cursor: pointer; }
 .einst-option input { width: 22px; height: 22px; margin-top: .15rem; accent-color: var(--color-primary); flex-shrink: 0; }
+.einst-warnung { margin: 0; padding: .5rem .7rem; border-radius: var(--radius-s); background: var(--color-note-light); color: var(--color-note-text); font-size: var(--fs-s); }
 .einst-fehler { color: var(--color-warning-text); font-weight: 700; min-height: 1.2em; margin: 0; }
 .einst-datei { border: 1px solid var(--color-bg-grey); border-radius: var(--radius-s); padding: .5rem .9rem; }
 .einst-datei summary { min-height: var(--touch-min); display: flex; align-items: center; font-weight: 800; cursor: pointer; }
 .einst-datei[open] { display: flex; flex-direction: column; gap: .5rem; padding-bottom: .9rem; }
 .einst-zeile { display: flex; gap: .5rem; align-items: flex-end; flex-wrap: wrap; }
 #dateiInhalt { width: 100%; font-family: var(--font-mono); font-size: var(--fs-s); }
+.dialog--breit { width: min(48rem, 100%); }
+.ueb-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.ueb-liste li { margin: 0; display: flex; align-items: center; gap: 1rem; padding: .7rem .9rem; border: 1px solid var(--color-bg-grey); border-radius: var(--radius-s); }
+.ueb-liste li + li { margin-top: 0; }
+.ueb-text { flex: 1; min-width: 0; }
+.ueb-titel { font-weight: 800; }
+.ueb-stufe { display: inline-block; margin-left: .4rem; padding: 0 .5rem; border-radius: 999px; background: var(--color-secondary-light); color: var(--color-teal-text); font-size: var(--fs-xs); font-weight: 800; vertical-align: middle; }
+.ueb-sperre { color: var(--color-note-text); font-weight: 700; }
+.text-editor { position: absolute; z-index: 30; margin: 0; padding: 4px 6px; box-sizing: border-box; resize: none; overflow: hidden; line-height: 1.25; border: 2px solid var(--color-primary); border-radius: 2px; background: var(--color-white); box-shadow: var(--shadow-s); transform-origin: center center; }
 .dialog-knoepfe { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
 </style>
 </head>
@@ -167,6 +186,7 @@
 <header class="kopf kopf--werkzeug">
   <h1>Objekt-<span class="akzent">Zeichner</span></h1>
   <div class="kopf-knoepfe">
+    <button class="knopf knopf--zweit" id="knopfUebungen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M8 12l2 2 4-4M8 17h8"/></svg>Übungen</button>
     <button class="knopf knopf--zweit" id="knopfNeu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg>Neu</button>
     <button class="knopf knopf--zweit" id="knopfOeffnen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Öffnen</button>
     <button class="knopf knopf--zweit" id="knopfSpeichern" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v6h8V3M7 21v-7h10v7"/></svg>Speichern</button>
@@ -182,7 +202,7 @@
 <main class="app ohne-analyse">
   <section class="spalte" aria-label="Zeichenbereich">
 
-    <div class="auftrag" id="auftragBox" hidden><span class="icon icon--ziel" aria-hidden="true"></span><div><strong>Arbeitsauftrag</strong><div id="auftragText" class="auftrag-text"></div></div></div>
+    <div class="auftrag" id="auftragBox" hidden><span class="icon icon--ziel" aria-hidden="true"></span><div class="auftrag-inhalt"><div class="auftrag-kopf"><strong>Arbeitsauftrag</strong><button class="auftrag-knopf" type="button" id="auftragKnopf" aria-expanded="true" aria-controls="auftragText" aria-label="Arbeitsauftrag einklappen" title="Arbeitsauftrag einklappen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button></div><div id="auftragText" class="auftrag-text"></div></div></div>
     <div class="arbeitsbereich">
     <div class="leiste leiste--senkrecht" role="toolbar" aria-label="Werkzeuge" aria-orientation="vertical">
       <div class="leiste-gruppe" id="werkzeuge"></div>
@@ -222,6 +242,7 @@
         <g id="ebeneObjekte"></g>
         <g id="ebeneAuswahl"></g>
       </svg>
+      <textarea id="textEditor" class="text-editor" rows="1" spellcheck="false" aria-label="Text des Textfelds bearbeiten" hidden></textarea>
       <div class="status">
         <span class="status-links"><span class="modus-chip" id="modusChip" hidden><span class="icon icon--schloss" aria-hidden="true"></span><span id="modusText"></span></span><span class="neben" id="statusText">Wähle ein Werkzeug und ziehe auf der Zeichenfläche.</span></span>
         <span class="status-rechts"><label class="raster-schalter"><input type="checkbox" id="knopfRaster"> Raster (10er-Schritte)</label><span class="mono neben" id="statusPos">x = –  y = –</span></span>
@@ -299,6 +320,7 @@
     <h2 id="einstTitel">Einstellungen für Lehrkräfte</h2>
     <div id="einstSperre" hidden>
       <p id="einstSperreText">Diese Zeichnung ist mit dem Lehrkraft-Kennwort geschützt.</p>
+      <p class="neben">Kennwort unbekannt? Mit dem Uhr-Symbol oben („Alles zurücksetzen“) beginnst du ohne Kennwort mit einer leeren, ungesperrten Zeichnung.</p>
       <label class="eig eig--breit"><span>Kennwort</span><input class="eingabe" type="password" id="einstKennwortPruefen" autocomplete="off"></label>
       <p class="einst-fehler" id="einstFehler" role="alert"></p>
       <div class="dialog-knoepfe"><button class="knopf knopf--zweit" type="button" data-dialog="abbrechen">Abbrechen</button><button class="knopf" type="button" id="einstEntsperren">Entsperren</button></div>
@@ -313,8 +335,9 @@
       <label class="eig eig--breit"><span>Arbeitsauftrag (erscheint über der Zeichenfläche, leer = kein Auftrag)</span><textarea class="eingabe" id="einstAuftrag" rows="3"></textarea></label>
       <label class="einst-option"><input type="checkbox" id="einstSchutz"> <span><b>Einstellungen mit dem Lehrkraft-Kennwort schützen</b><br><span class="neben" id="einstSchutzInfo"></span></span></label>
       <details class="einst-datei">
-        <summary>Lehrkraft-Kennwort festlegen oder ändern</summary>
-        <p class="neben">Das Kennwort steht nicht in den Zeichnungen, sondern in der Datei <code>lehrkraft.js</code> im selben Ordner wie <code>index.html</code>, z. B. auf dem Schulserver. Ein neues Kennwort gilt sofort für alle geschützten Zeichnungen.</p>
+        <summary>Kennwort-Datei lehrkraft.js erzeugen (einmalig für die Fachschaft)</summary>
+        <p class="neben">Das Kennwort steht nicht in den Zeichnungen, sondern in der Datei <code>lehrkraft.js</code> im selben Ordner wie <code>index.html</code>, z. B. auf dem Schulserver. Es gilt für alle geschützten Zeichnungen.</p>
+        <p class="einst-warnung"><b>Wichtig:</b> Hier wird nur die Datei erzeugt. Das Kennwort gilt erst, wenn diese Datei die vorhandene <code>lehrkraft.js</code> im Programmordner ersetzt hat. In der Online-Fassung auf claude.ai ist das nicht möglich.</p>
         <div class="einst-zeile">
           <label class="eig"><span>Neues Kennwort</span><input class="eingabe" type="password" id="neuKennwort1" autocomplete="new-password"></label>
           <label class="eig"><span>Wiederholen</span><input class="eingabe" type="password" id="neuKennwort2" autocomplete="new-password"></label>
@@ -333,6 +356,15 @@
   </div>
 </div>
 
+<div class="dialog-hintergrund" id="uebDialog" hidden>
+  <div class="dialog dialog--breit" role="dialog" aria-modal="true" aria-labelledby="uebTitel">
+    <h2 id="uebTitel">Übungen</h2>
+    <p class="neben">Fertige Zeichnungen mit Arbeitsauftrag – ohne Dateien verteilen zu müssen. Die aktuelle Zeichnung wird dabei ersetzt (mit „Rückgängig“ holst du sie zurück).</p>
+    <ul class="ueb-liste" id="uebListe"></ul>
+    <div class="dialog-knoepfe"><button class="knopf knopf--zweit" type="button" data-dialog="abbrechen">Schließen</button></div>
+  </div>
+</div>
+
 <div class="dialog-hintergrund" id="resetDialog" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="resetTitel">
     <h2 id="resetTitel">Alles zurücksetzen?</h2>
@@ -344,6 +376,7 @@
 <div class="palette" id="palette" role="dialog" aria-label="Farbe wählen"></div>
 
 <script src="lehrkraft.js"></script>
+<script src="uebungen.js"></script>
 <script src="objektzeichner.js"></script>
 </body>
 </html>

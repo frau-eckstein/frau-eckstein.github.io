@@ -941,6 +941,13 @@ svg.addEventListener('pointerdown', e => {
   const g = e.target.closest('[data-name]');
   if (g) {
     let o = finde(g.dataset.name);
+    // Doppelklick selbst erkennen: Firefox schickt dblclick wegen Pointer-Capture an die Zeichenfläche
+    const jetzt = Date.now(), doppelt = letzterKlick.name === o.name && jetzt - letzterKlick.zeit < 450;
+    letzterKlick = { name: o.name, zeit: doppelt ? 0 : jetzt };
+    if (doppelt && o.klasse === 'TEXTFELD' && erlaubt('mausAendern')) {
+      // erst nach dem Klick öffnen, sonst nimmt der Browser dem Editor den Fokus gleich wieder weg
+      e.preventDefault(); auswahl = [o.name]; nachAuswahl(); aktion = null; setTimeout(() => oeffneTextEditor(o), 0); return;
+    }
     // innerhalb einer Gruppe: das ausgewählte Teilobjekt, sonst die äußerste Gruppe
     let kand = o; let gewaehlt = null;
     while (kand) { if (auswahl.includes(kand.name)) { gewaehlt = kand; break; } const l = elternListe(kand); kand = alleObjekte().find(x => x.kinder === l) || null; }
@@ -950,6 +957,7 @@ svg.addEventListener('pointerdown', e => {
       nachAuswahl(); aktion = null; return;
     }
     if (!auswahl.includes(o.name)) { auswahl = [o.name]; nachAuswahl(); }
+    if (o.klasse === 'TEXTFELD' && erlaubt('mausAendern')) status('Doppelklick auf das Textfeld: Text direkt bearbeiten.');
     if (!erlaubt('mausAendern')) { aktion = null; return; }
     aktion = { art: 'ziehen', start: p, dx: 0, dy: 0, objekte: auswahl.map(finde).filter(x => x && x !== zustand.dok) };
     return;
@@ -1038,6 +1046,7 @@ svg.addEventListener('pointerup', e => {
     setzeWerkzeug('auswahl');
     status(`${o.name} wurde erzeugt – ein Objekt der Klasse ${o.klasse}.`);
     nachAenderung();
+    if (o.klasse === 'TEXTFELD' && erlaubt('mausAendern')) setTimeout(() => oeffneTextEditor(o), 0);
   } else if (ak.art === 'ziehen') {
     if (!ak.dx && !ak.dy) return;
     ak.objekte.forEach(o => verschiebeIntern(o, -ak.dx, -ak.dy));
@@ -1063,17 +1072,52 @@ svg.addEventListener('pointerup', e => {
 });
 svg.addEventListener('pointerleave', () => { document.getElementById('statusPos').textContent = 'x = –  y = –'; });
 
-svg.addEventListener('dblclick', e => {
-  if (zug) { beendeZug(false); return; }
-  const g = e.target.closest('[data-name]'); if (!g) return;
-  const o = finde(auswahl[0]);
-  if (o && o.klasse === 'TEXTFELD' && erlaubt('mausAendern')) { inText.focus(); inText.select(); status('Ändere den Text oben im Feld „Text“ und bestätige mit der Eingabetaste.'); }
+svg.addEventListener('dblclick', () => { if (zug) beendeZug(false); });
+
+/* ══ Text direkt auf der Zeichenfläche bearbeiten ════════════════ */
+let letzterKlick = { name: null, zeit: 0 };
+const textEditor = document.getElementById('textEditor');
+let editorFuer = null;
+function oeffneTextEditor(o) {
+  const m = svg.getScreenCTM(); if (!m) return;
+  const r = rahmen(o), a = o.a, k = m.a;
+  const fr = textEditor.parentElement.getBoundingClientRect();
+  Object.assign(textEditor.style, {
+    left: (m.e + r.x * k - fr.left) + 'px', top: (m.f + r.y * k - fr.top) + 'px',
+    width: Math.max(80, r.w * k) + 'px', height: Math.max(28, r.h * k) + 'px',
+    fontFamily: SCHRIFTARTEN[a.Schriftart], fontSize: (a.Schriftgröße * 4 / 3 * k) + 'px',
+    fontWeight: a.Schriftstil.includes('fett') ? 'bold' : 'normal', fontStyle: a.Schriftstil.includes('kursiv') ? 'italic' : 'normal',
+    textAlign: a.Ausrichtung === 'zentriert' ? 'center' : a.Ausrichtung === 'rechts' ? 'right' : 'left',
+    color: cssFarbe(a.Schriftfarbe) === 'white' ? 'black' : cssFarbe(a.Schriftfarbe),
+    transform: a.Drehwinkel ? `rotate(${a.Drehwinkel}deg)` : 'none'
+  });
+  textEditor.value = a.Text;
+  editorFuer = o.name;
+  textEditor.hidden = false;
+  textEditor.focus(); textEditor.select();
+  status('Tippe den neuen Text. Eingabetaste übernimmt, Esc bricht ab.');
+}
+function schliesseTextEditor(uebernehmen) {
+  if (!editorFuer) return;
+  const name = editorFuer; editorFuer = null;
+  textEditor.hidden = true;
+  const o = finde(name);
+  const v = textEditor.value.replace(/[\r\n]+/g, ' ').replace(/"/g, "'");
+  if (uebernehmen && o && v !== o.a.Text) fuehreListeAus([`${name}.setzeText("${v}")`], 'leiste');
+}
+textEditor.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Enter') { e.preventDefault(); schliesseTextEditor(true); }
+  else if (e.key === 'Escape') { e.preventDefault(); schliesseTextEditor(false); status('Textänderung abgebrochen.'); }
 });
+textEditor.addEventListener('blur', () => schliesseTextEditor(true));
+window.addEventListener('resize', () => schliesseTextEditor(true));
 
 /* ══ Tastatur ════════════════════════════════════════════════════ */
 document.addEventListener('keydown', e => {
   if (!document.getElementById('einstDialog').hidden) { if (e.key === 'Escape') schliesseEinstellungen(); return; }
   if (!document.getElementById('resetDialog').hidden) { if (e.key === 'Escape') schliesseReset(); return; }
+  if (!document.getElementById('uebDialog').hidden) { if (e.key === 'Escape') schliesseUebungen(); return; }
   const imFeld = e.target.closest('input, select, textarea');
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !imFeld) { e.preventDefault(); rueckgaengig(); return; }
   if (imFeld) return;
@@ -1401,6 +1445,58 @@ document.getElementById('knopfDateiKopieren').addEventListener('click', async ()
   catch (_) { t.select(); document.getElementById('neuFehler').textContent = 'Kopieren nicht möglich – der Text ist markiert, kopiere ihn mit Strg+C.'; }
 });
 document.getElementById('knopfDateiLaden').addEventListener('click', () => herunterladen('lehrkraft.js', document.getElementById('dateiInhalt').value, 'text/javascript'));
+
+document.getElementById('auftragKnopf').addEventListener('click', e => {
+  const box = document.getElementById('auftragBox'), zu = !box.classList.contains('eingeklappt');
+  box.classList.toggle('eingeklappt', zu);
+  const t = zu ? 'Arbeitsauftrag anzeigen' : 'Arbeitsauftrag einklappen';
+  e.currentTarget.setAttribute('aria-label', t); e.currentTarget.title = t;
+  e.currentTarget.setAttribute('aria-expanded', String(!zu));
+});
+
+/* ══ Eingebaute Übungen (uebungen.js) ═══════════════════════════ */
+const UEBUNGEN = Array.isArray(window.OBJEKTZEICHNER_UEBUNGEN) ? window.OBJEKTZEICHNER_UEBUNGEN : [];
+const uebDialog = document.getElementById('uebDialog');
+let uebVorher = null;
+function sperrText(e) {
+  const t = [];
+  if (e.erzeugen === false) t.push('keine neuen Objekte');
+  if (e.mausAendern === false) t.push('Ändern nur mit Punktnotation');
+  return t.length ? t.join(', ') : 'keine Sperren';
+}
+function oeffneUebungen() {
+  uebVorher = document.activeElement;
+  const liste = document.getElementById('uebListe');
+  liste.innerHTML = UEBUNGEN.length ? UEBUNGEN.map((u, i) =>
+    `<li><div class="ueb-text"><div class="ueb-titel">${esc(u.titel)}<span class="ueb-stufe">${esc(u.stufe || '')}</span></div>` +
+    `<div class="neben">${esc(u.beschreibung || '')}</div><div class="klein ueb-sperre">${esc(sperrText((u.zustand && u.zustand.einstellungen) || {}))}</div></div>` +
+    `<button class="knopf" type="button" data-uebung="${i}">Laden</button></li>`).join('')
+    : '<li>Es wurden keine Übungen gefunden (Datei uebungen.js fehlt).</li>';
+  uebDialog.hidden = false;
+  const erster = liste.querySelector('button'); if (erster) erster.focus();
+}
+function schliesseUebungen() { uebDialog.hidden = true; if (uebVorher && uebVorher.focus) uebVorher.focus(); }
+function ladeUebung(i) {
+  const u = UEBUNGEN[i]; if (!u) return;
+  merkeUndo();
+  const einst = zustand.einstellungen;
+  zustand = zustandPruefen(JSON.parse(JSON.stringify(u.zustand)));
+  // Rückgängig nach dem Laden soll die Einstellungen der Übung nicht übernehmen
+  undoStapel[undoStapel.length - 1] = JSON.stringify(Object.assign(JSON.parse(undoStapel[undoStapel.length - 1]), { einstellungen: einst }));
+  auswahl = []; zug = null; vorschau = null; aktion = null;
+  setzeWerkzeug('auswahl');
+  elProt.innerHTML = '';
+  logHinweis(`Übung „${u.titel}“ geladen.`);
+  schliesseUebungen();
+  setzeAnalyse(true); waehleReiter('protokoll');
+  nachAenderung();
+  status('Klicke ein Objekt an: In der Objektkarte rechts siehst du seinen Namen und seine Attributwerte.');
+}
+document.getElementById('knopfUebungen').addEventListener('click', oeffneUebungen);
+uebDialog.addEventListener('click', e => {
+  if (e.target === uebDialog || e.target.closest('[data-dialog="abbrechen"]')) { schliesseUebungen(); return; }
+  const b = e.target.closest('[data-uebung]'); if (b) ladeUebung(+b.dataset.uebung);
+});
 
 /* ══ Zurücksetzen auf den Grundzustand ══════════════════════════ */
 const resetDialog = document.getElementById('resetDialog');
