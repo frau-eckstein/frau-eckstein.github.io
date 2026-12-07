@@ -1307,11 +1307,13 @@ document.getElementById('dateiOeffnen').addEventListener('change', e => {
   };
   r.readAsText(f);
 });
+// „Neu“ = kompletter Grundzustand: leere Zeichnung, keine Sperren, kein Auftrag, kein Kennwortschutz.
+// Bei vorhandener Zeichnung oder geladener Aufgabe erst nachfragen (Rückgängig ist danach nicht möglich,
+// sonst ließe sich eine gesperrte Aufgabe ohne Sperren zurückholen).
 document.getElementById('knopfNeu').addEventListener('click', () => {
-  const einst = zustand.einstellungen;
-  merkeUndo(); zustand = neuerZustand(); zustand.einstellungen = Object.assign({}, einst, { auftrag: '' }); // Sperren bleiben, der Auftrag gehört zur alten Zeichnung auswahl = []; elProt.innerHTML = '';
-  logHinweis('Neue Zeichnung: dokument1 : GRAFIKDOKUMENT'); nachAenderung();
-  status('Neue Zeichnung begonnen. Aus Versehen? Mit „Rückgängig“ holst du die alte zurück.');
+  const e = zustand.einstellungen;
+  const etwasDa = zustand.objekte.length || (e.auftrag || '').trim() || e.erzeugen === false || e.mausAendern === false || istGeschuetzt(e);
+  if (etwasDa) oeffneReset(); else zuruecksetzen();
 });
 document.getElementById('knopfSvg').addEventListener('click', () => {
   const d = zustand.dok.a;
@@ -1529,13 +1531,12 @@ function zuruecksetzen() {
   setzeAnalyse(false); waehleReiter('protokoll');
   logHinweis('Neue Zeichnung: dokument1 : GRAFIKDOKUMENT');
   nachAenderung();
-  status('Der Objekt-Zeichner wurde zurückgesetzt. Alle Schaltflächen sind wieder freigegeben.');
+  status('Neue, leere Zeichnung. Alle Schaltflächen sind freigegeben.');
 }
 function resetBestaetigen() {
   resetDialog.hidden = true;
   zuruecksetzen();
 }
-document.getElementById('knopfReset').addEventListener('click', oeffneReset);
 resetDialog.addEventListener('click', e => { if (e.target === resetDialog || e.target.closest('[data-dialog="abbrechen"]')) schliesseReset(); });
 document.getElementById('resetBestaetigen').addEventListener('click', resetBestaetigen);
 
