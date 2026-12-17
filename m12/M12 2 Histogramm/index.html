@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Darstellung von Wahrscheinlichkeitsverteilungen</title>
+<meta name="claude:search" content="Interaktives Arbeitsblatt Mathematik 12: Aus 36 Ergebniskärtchen zweier Würfel wird durch Stapeln das Histogramm der Augensumme. Sechs Schritte mit Selbstkontrolle, gestuften Hilfen, Flächendeutung, Simulation und Übertragungsaufgabe.">
+<link rel="stylesheet" href="common/design.css">
+<style>
+[hidden]{display:none!important}
+:root{color-scheme:light}
+.schritte{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.schritte button{font:inherit;font-weight:800;min-width:var(--touch-min);height:var(--touch-min);border-radius:var(--radius-s);border:2px solid var(--color-primary);background:var(--color-white);color:var(--color-primary);cursor:pointer}
+.schritte button[aria-current]{background:var(--color-primary);color:var(--color-white)}
+.schritte button:disabled{border-color:var(--color-bg-grey);color:var(--color-text-muted);cursor:default}
+.schritt{display:flex;flex-direction:column;gap:1.25rem}
+.textlink{font:inherit;color:var(--color-white);background:none;border:0;padding:0 4px;min-height:var(--touch-min);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#fehlt{text-align:right;margin-top:.6rem}
+.schritt-fuss{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.aufgabe p+.teil,.aufgabe .teil+p{margin-top:.75rem}
+.aufgabe>*+*{margin-top:1rem}
+.legeplatz{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.legeplatz{grid-template-columns:324px minmax(0,1fr);align-items:end}}
+.legeplatz.voll{grid-template-columns:minmax(0,1fr)}.legeplatz.voll>:first-child{display:none}
+.vorrat{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:324px;width:100%;margin:0 auto}
+.kaertchen{aspect-ratio:1;width:100%;display:grid;place-items:center;font-family:var(--font-mono);font-size:var(--fs-base);font-weight:700;color:var(--color-secondary-dark);background:var(--color-white);border:2px solid var(--color-primary);border-radius:4px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.kaertchen[aria-pressed=true]{background:var(--color-note-light);border-color:var(--color-note);box-shadow:0 0 0 3px var(--color-note)}
+.kaertchen.weg{visibility:hidden}
+.brett{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));max-width:620px;width:100%;margin:0 auto}
+.spalte{display:flex;flex-direction:column;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit}
+.turm{aspect-ratio:1/6.4;width:100%;display:flex;flex-direction:column-reverse;border-bottom:3px solid var(--color-text);background:var(--color-bg-light);border-right:1px dashed var(--color-bg-grey)}
+.spalte.ziel .turm{background:var(--color-note-light)}
+.turm span{aspect-ratio:1;width:100%;display:grid;place-items:center;background:var(--color-secondary-light);border:1.5px solid var(--color-primary);font-family:var(--font-mono);font-size:var(--fs-s);color:var(--color-secondary-dark);animation:fall .25s ease-out}
+@keyframes fall{from{transform:translateY(-24px);opacity:.2}}
+.spalte b{font-family:var(--font-mono);text-align:center;padding:8px 0}
+@media (max-width:600px){.turm span{font-size:var(--fs-xs);letter-spacing:-.12em}}
+.geist{position:fixed;z-index:9;pointer-events:none;width:50px;transform:translate(-50%,-70%) rotate(-4deg);box-shadow:var(--shadow-l)}
+.geist i{position:absolute;right:-12px;top:-12px;min-width:26px;height:26px;border-radius:13px;background:var(--color-note);color:var(--color-secondary-dark);display:grid;place-items:center;font-style:normal;font-size:var(--fs-s)}
+.stand{font-weight:700}
+.hist{width:100%;max-width:660px;margin:0 auto;display:block}
+.hist text{font-family:var(--font-text);font-size:var(--fs-s);fill:var(--color-text)}
+.hist .tip{cursor:pointer}
+.wf-kopf{display:grid;grid-template-columns:88px 88px;gap:.4rem;justify-content:end;padding-right:calc(.8rem);text-align:center;font-weight:800;color:var(--color-primary)}
+.aufgabe>.wf-kopf+.wf{margin-top:.4rem}
+.wf-knoepfe{display:grid;grid-template-columns:88px 88px}
+.wf-knoepfe button{color:var(--color-text)}
+@media (max-width:600px){.wf-kopf{grid-template-columns:1fr 1fr;padding-left:1rem}.wf-knoepfe{grid-template-columns:1fr 1fr;width:100%}}
+.zwei{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){.zwei{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.tupel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:440px;margin-top:12px}
+.tupel span{font-family:var(--font-mono);text-align:center;padding:10px 0;background:var(--color-bg-light);border:1px solid var(--color-bg-grey);border-radius:4px}
+@media (max-width:600px){.tupel{gap:3px}.tupel span{font-size:var(--fs-s);letter-spacing:-.06em}}
+.pm{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:328px;margin:0 auto;padding:0 14px 0 50px}
+#h7{max-width:328px}
+#ystand{margin-top:12px}
+.pm div{display:grid;gap:8px;justify-items:center}
+.pm button{width:100%;max-width:56px;height:var(--touch-min);font:inherit;font-size:var(--fs-l);font-weight:800;border-radius:var(--radius-s);border:2px solid var(--color-primary);background:var(--color-white);color:var(--color-primary);cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-thema="m12_2_histogramm">
+
+<header class="kopf">
+  <span class="kopf-kennung">M12 3.2 Zufallsgrößen</span>
+  <h1>Darstellung von <span class="akzent">Wahrscheinlichkeits&shy;verteilungen</span></h1>
+  <p class="kopf-unter">Am Beispiel der Augensumme zweier Würfel</p>
+</header>
+<div class="streifen"></div>
+
+<main class="inhalt inhalt--breit">
+<nav class="schritte" id="nav" aria-label="Schritte"></nav>
+
+<!-- 1 -->
+<section class="schritt" data-name="Tabelle">
+  <article class="aufgabe">
+    <div class="aufgabe-kopf"><span class="aufgabe-nr">1</span><h2 class="aufgabe-titel">Eine Tabelle voller Zahlen</h2><span class="aufgabe-meta">5 min</span></div>
+    <p>Zwei unterscheidbare Laplace-Würfel werden geworfen. Die Zufallsgröße <i>X</i> gibt die Augensumme an. Ihre Wahrscheinlichkeitsverteilung kennen Sie als Tabelle:</p>
+    <div class="tabelle-rahmen"><table class="tabelle" id="tab"></table></div>
+    <div class="teil"><span class="teil-buchstabe">a)</span><div>Beschreiben Sie die Verteilung in ein bis zwei Sätzen, ohne einzelne Zahlen aus der Tabelle vorzulesen.</div></div>
+    <div class="hilfen">
+      <details class="hilfe"><summary><span class="icon icon--gluehbirne" aria-hidden="true"></span> Hilfe zu a)</summary><div class="hilfe-inhalt">Achten Sie auf Symmetrie, auf den größten Wert und darauf, wie sich die Wahrscheinlichkeiten von links nach rechts verändern.</div></details>
+      <details class="hilfe hilfe--loesung"><summary><span class="icon icon--haken" aria-hidden="true"></span> Mögliche Lösung zu a)</summary><div class="hilfe-inhalt">Die Wahrscheinlichkeiten nehmen bis zur Mitte gleichmäßig zu und danach ebenso wieder ab. Die Verteilung ist symmetrisch; mittlere Augensummen sind am wahrscheinlichsten, sehr kleine und sehr große am unwahrscheinlichsten.</div></details>
+    </div>
+    <fieldset class="auswahl" id="schaetz"><legend>b) Schätzen Sie, ohne zu rechnen: Die Wahrscheinlichkeit, dass die Augensumme mindestens 5 und höchstens 8 beträgt, ist …</legend>
+      <label class="option"><input type="radio" name="sch" id="sch1" value="kleiner als ½"> kleiner als ½</label>
+      <label class="option"><input type="radio" name="sch" id="sch2" value="genau ½"> genau ½</label>
+      <label class="option"><input type="radio" name="sch" id="sch3" value="größer als ½"> größer als ½</label>
+    </fieldset>
+    <p class="neben">Ihre Schätzung wird gemerkt und in Schritt 4 überprüft.</p>
+  </article>
+  <div class="box box--hinweis"><div class="box-titel"><span class="icon icon--ziel" aria-hidden="true"></span> Ziel</div><p>Die Form der Verteilung steckt in der Tabelle, ist aber nur mühsam zu erkennen. Gesucht ist ein Bild, das sie auf einen Blick zeigt.</p></div>
+</section>
+
+<!-- 2 -->
+<section class="schritt" data-name="Stapeln">
+  <article class="aufgabe">
+    <div class="aufgabe-kopf"><span class="aufgabe-nr">2</span><h2 class="aufgabe-titel">36 Quadrate stapeln</h2><span class="aufgabe-meta">10 min</span></div>
+    <p>Jedes Quadrat steht für eines der 36 gleich wahrscheinlichen Ergebnisse, also für die Wahrscheinlichkeit <span class="bruch"><span>1</span><span>36</span></span>. Das Kärtchen <span class="term">2|5</span> bedeutet: erster Würfel 2, zweiter Würfel 5.</p>
+    <p><strong>Ordnen</strong> Sie jedes Quadrat der zugehörigen Augensumme zu. Ziehen Sie es auf die passende Säule, oder tippen Sie ein oder mehrere Quadrate an und danach die Säule.</p>
+    <div class="legeplatz">
+      <div><div class="vorrat" id="vorrat"></div></div>
+      <div><div class="brett" id="brett"></div><p class="zentriert neben">Augensumme <i>k</i></p></div>
+    </div>
+    <p class="stand" id="stand" aria-live="polite"></p>
+    <div class="rueckmeldung" id="legemeldung" aria-live="polite"></div>
+    <div class="knopf-reihe">
+      <button class="knopf knopf--zweit" type="button" id="rest">Restliche Quadrate legen lassen</button>
+      <button class="knopf knopf--zweit" type="button" id="neu">Neu beginnen</button>
+    </div>
+  </article>
+  <article class="aufgabe pruefung" id="beob" hidden>
+    <div class="aufgabe-kopf"><h2 class="aufgabe-titel">Beobachten Sie Ihre Stapel</h2></div>
+    <p>Ergänzen Sie die Sätze.</p>
+    <p>Der höchste Stapel liegt über <i>k</i> = <input class="eingabe eingabe--inline" id="b1" inputmode="decimal" autocomplete="off" aria-label="Augensumme mit dem höchsten Stapel" data-loesung="7">. Er besteht aus <input class="eingabe eingabe--inline" id="b2" inputmode="decimal" autocomplete="off" aria-label="Anzahl der Quadrate" data-loesung="6"> Quadraten, also gilt P(<i>X</i> = 7) = <input class="eingabe eingabe--inline" id="b3" inputmode="text" autocomplete="off" aria-label="Wahrscheinlichkeit für 7" data-loesung="6/36" data-toleranz="0.002">.</p>
+    <p>Alle 36 Quadrate zusammen stehen für die Wahrscheinlichkeit <input class="eingabe eingabe--inline" id="b4" inputmode="decimal" autocomplete="off" aria-label="Gesamtwahrscheinlichkeit" data-loesung="1">.</p>
+    <button class="knopf pruefen" type="button">Prüfen</button>
+    <div class="rueckmeldung" aria-live="polite"></div>
+    <div class="hilfen"><details class="hilfe"><summary><span class="icon icon--gluehbirne" aria-hidden="true"></span> Hilfe</summary><div class="hilfe-inhalt">Brüche können Sie als 3/36 eingeben. Jedes Quadrat zählt <span class="term">1/36</span>.</div></details></div>
+  </article>
+</section>
+
+<!-- 3 -->
+<section class="schritt" data-name="Histogramm">
+  <article class="aufgabe aufgabe--quer pruefung" id="a3">
+    <div class="aufgabe-kopf"><span class="aufgabe-nr">3</span><h2 class="aufgabe-titel">Aus Stapeln wird ein Histogramm</h2><span class="aufgabe-meta">10 min</span></div>
+    <div class="aufgabe-haupt">
+      <p>Ihre Stapel stehen jetzt in einem Koordinatensystem. Jedes Quadrat ist genau eine Einheit breit.</p>
+      <svg class="hist" id="h3" role="img" aria-label="Stapel der Augensumme zweier Würfel"></svg>
+      <label class="option"><input type="checkbox" id="kanten" checked> Grenzen der Quadrate anzeigen</label>
+    </div>
+    <div class="aufgabe-seite">
+      <fieldset class="auswahl" id="skala"><legend>a) Wählen Sie die Beschriftung der Hochachse so, dass die Höhe jedes Stapels P(<i>X</i> = <i>k</i>) angibt. Ein Quadrat ist dann so hoch wie …</legend>
+        <label class="option"><input type="radio" name="sk" id="sk1" value="1"> 1</label>
+        <label class="option"><input type="radio" name="sk" id="sk2" value="6"> 1/6</label>
+        <label class="option"><input type="radio" name="sk" id="sk3" value="36" data-richtig> 1/36</label>
+      </fieldset>
+      <p>b) Bestimmen Sie für das Rechteck über <i>k</i> = 7:</p>
+      <p>Es reicht auf der Rechtsachse von <input class="eingabe eingabe--inline" id="c1" inputmode="decimal" autocomplete="off" aria-label="linke Grenze" data-loesung="6,5"> bis <input class="eingabe eingabe--inline" id="c2" inputmode="decimal" autocomplete="off" aria-label="rechte Grenze" data-loesung="7,5">.</p>
+      <p>Breite: <input class="eingabe eingabe--inline" id="c3" inputmode="decimal" autocomplete="off" aria-label="Breite" data-loesung="1"> &nbsp; Höhe: <input class="eingabe eingabe--inline" id="c4" autocomplete="off" aria-label="Höhe" data-loesung="6/36" data-toleranz="0.002"></p>
+      <p>Flächeninhalt: <input class="eingabe eingabe--inline" id="c5" autocomplete="off" aria-label="Flächeninhalt" data-loesung="6/36" data-toleranz="0.002"></p>
+      <p>c) Geben Sie den Flächeninhalt aller Rechtecke zusammen an: <input class="eingabe eingabe--inline" id="c6" autocomplete="off" aria-label="Gesamtflächeninhalt" data-loesung="1"></p>
+      <button class="knopf pruefen" type="button">Prüfen</button>
+      <div class="rueckmeldung" aria-live="polite"></div>
+      <div class="hilfen">
+        <details class="hilfe"><summary><span class="icon icon--gluehbirne" aria-hidden="true"></span> Hilfe 1</summary><div class="hilfe-inhalt">Die Zahl 7 steht in der Mitte unter dem Rechteck, nicht am linken Rand.</div></details>
+        <details class="hilfe"><summary><span class="icon icon--gluehbirne" aria-hidden="true"></span> Hilfe 2</summary><div class="hilfe-inhalt">Flächeninhalt = Breite · Höhe. Die Breite ist die Differenz der beiden Grenzen.</div></details>
+        <details class="hilfe hilfe--loesung"><summary><span class="icon icon--haken" aria-hidden="true"></span> Lösung</summary><div class="hilfe-inhalt">a) 1/36. b) Von 6,5 bis 7,5; Breite 1, Höhe 6/36, Flächeninhalt 1 · 6/36 = 6/36. c) 36 · 1/36 = 1.</div></details>
+      </div>
+    </div>
+  </article>
+  <div class="box box--merke nach-richtig" data-zu="a3" hidden><div class="box-titel"><span class="icon icon--merke" aria-hidden="true"></span> Histogramm einer Zufallsgröße</div>
+    <p>Über jedem ganzzahligen Wert <i>k</i> der Zufallsgröße <i>X</i> wird ein Rechteck der Breite 1 von <i>k</i> − 0,5 bis <i>k</i> + 0,5 gezeichnet. Seine Höhe ist P(<i>X</i> = <i>k</i>).</p>
+    <p>Dann ist auch der <strong>Flächeninhalt</strong> jedes Rechtecks gleich P(<i>X</i> = <i>k</i>), und alle Rechtecke zusammen haben den Flächeninhalt 1.</p></div>
+</section>
+
+<!-- 4 -->
+<section class="schritt" data-name="Flächen">
+  <article class="aufgabe aufgabe--quer pruefung" id="a4" data-text-richtig="Alles richtig! Die vier Werte bilden eine zusammenhängende Fläche.">
+    <div class="aufgabe-kopf"><span class="aufgabe-nr">4</span><h2 class="aufgabe-titel">Wahrscheinlichkeiten als Flächen</h2><span class="aufgabe-meta">8 min</span></div>
+    <div class="aufgabe-haupt">
+      <p>a) Kennzeichnen Sie im Histogramm die Wahrscheinlichkeit P(5 ≤ <i>X</i> ≤ 8). Tippen Sie dazu die passenden Rechtecke an.</p>
+      <svg class="hist" id="h4" role="group" aria-label="Histogramm, Rechtecke antippbar"></svg>
+      <input type="hidden" id="mark" data-loesung="5-6-7-8">
+      <p class="stand" id="markstand" aria-live="polite"></p>
+    </div>
+    <div class="aufgabe-seite">
+      <p>b) Bestimmen Sie den Wert.<br>P(5 ≤ <i>X</i> ≤ 8) = <input class="eingabe eingabe--inline" id="d1" autocomplete="off" aria-label="P von 5 bis 8" data-loesung="20/36" data-toleranz="0.005"></p>
+      <p>c) Geben Sie an, von wo bis wo die gekennzeichnete Fläche auf der Rechtsachse reicht: von <input class="eingabe eingabe--inline" id="d2" inputmode="decimal" autocomplete="off" aria-label="linke Grenze" data-loesung="4,5"> bis <input class="eingabe eingabe--inline" id="d3" inputmode="decimal" autocomplete="off" aria-label="rechte Grenze" data-loesung="8,5"></p>
+      <p>d) Bestimmen Sie mithilfe von Flächen.<br>P(<i>X</i> ≥ 10) = <input class="eingabe eingabe--inline" id="d4" autocomplete="off" aria-label="P mindestens 10" data-loesung="6/36" data-toleranz="0.002"></p>
+      <button class="knopf pruefen" type="button">Prüfen</button>
+      <div class="rueckmeldung" aria-live="polite"></div>
+      <div class="hilfen">
+        <details class="hilfe"><summary><span class="icon icon--gluehbirne" aria-hidden="true"></span> Hilfe</summary><div class="hilfe-inhalt">Zählen Sie die Quadrate in der gekennzeichneten Fläche. Jedes hat den Flächeninhalt 1/36. Die Grenzen 5 und 8 gehören dazu.</div></details>
+        <details class="hilfe hilfe--loesung"><summary><span class="icon icon--haken" aria-hidden="true"></span> Lösung</summary><div class="hilfe-inhalt">a) Rechtecke über 5, 6, 7 und 8. b) (4 + 5 + 6 + 5)/36 = 20/36 = 5/9. c) Von 4,5 bis 8,5. d) (3 + 2 + 1)/36 = 6/36 = 1/6.</div></details>
+      </div>
+    </div>
+  </article>
+  <div class="box box--hinweis nach-richtig" data-zu="a4" hidden><div class="box-titel"><span class="icon icon--info" aria-hidden="true"></span> Zurück zu Ihrer Schätzung</div><p id="schaetzung"></p></div>
+</section>
+
+<!-- 5 -->
+<section class="schritt" data-name="Simulation">
+  <article class="aufgabe">
+    <div class="aufgabe-kopf"><span class="aufgabe-nr">5</span><h2 class="aufgabe-titel">Modell und Wirklichkeit</h2><span class="aufgabe-meta">5 min</span></div>
+    <p>Bisher haben Sie Wahrscheinlichkeiten dargestellt. Jetzt wird tatsächlich gewürfelt (simuliert). Die Flächen zeigen die <strong>relativen Häufigkeiten</strong> der Augensummen, die dunkle Linie zeigt Ihr Histogramm.</p>
+    <div class="knopf-reihe"><button class="knopf" type="button" data-wurf="36">36 Würfe</button><button class="knopf" type="button" data-wurf="360">360 Würfe</button><button class="knopf" type="button" data-wurf="3600">3600 Würfe</button><button class="knopf knopf--zweit" type="button" data-wurf="0">Zurücksetzen</button></div>
+    <p class="stand" id="nstand" aria-live="polite"></p>
+    <svg class="hist" id="h6" role="img" aria-label="Simulierte relative Häufigkeiten im Vergleich mit dem Modell"></svg>
+    <p>Führen Sie die Simulation mehrmals mit 36 Würfen und anschließend mit deutlich mehr Würfen durch.</p>
+  </article>
+</section>
+
+<!-- 6 -->
+<section class="schritt" data-name="Übertragen">
+  <article class="aufgabe">
+    <div class="aufgabe-kopf"><span class="aufgabe-nr">6a</span><h2 class="aufgabe-titel">Neue Zufallsgröße, neues Histogramm</h2><span class="aufgabe-meta">8 min</span></div>
+    <p>Die Zufallsgröße <i>Y</i> gibt den <strong>Unterschied</strong> der beiden Augenzahlen an (größere minus kleinere Zahl, bei einem Pasch 0). Zum Ergebnis <span class="term">2|5</span> gehört also der Wert 3.</p>
+    <p>Erstellen Sie das Histogramm von <i>Y</i>, indem Sie die 36 Quadrate auf die Werte verteilen.</p>
+    <div class="zwei"><figure><figcaption><strong>Alle 36 möglichen Ergebnisse</strong> (erster Würfel | zweiter Würfel)</figcaption><div class="tupel" id="tupel" role="img" aria-label="Alle Tupel von (1|1) bis (6|6), zeilenweise nach dem ersten Würfel geordnet"></div></figure><div>
+    <svg class="hist" id="h7" role="img" aria-label="Ihr Histogramm von Y"></svg>
+    <div class="pm" id="pm"></div>
+    <p class="stand zentriert" id="ystand" aria-live="polite"></p></div></div>
+    <button class="knopf" type="button" id="ypruef">Prüfen</button>
+    <div class="rueckmeldung" id="ymeld" aria-live="polite"></div>
+    <div class="hilfen">
+      <details class="hilfe"><summary><span class="icon icon--gluehbirne" aria-hidden="true"></span> Hilfe 1</summary><div class="hilfe-inhalt">Notieren Sie zu jedem Wert von <i>Y</i> die passenden Ergebnisse. Für 5 sind das nur 1|6 und 6|1.</div></details>
+      <details class="hilfe"><summary><span class="icon icon--gluehbirne" aria-hidden="true"></span> Hilfe 2</summary><div class="hilfe-inhalt">Zum Wert 0 gehören die sechs Paschs. Für alle anderen Werte kommt jedes Ergebnis auch in umgekehrter Reihenfolge vor.</div></details>
+      <details class="hilfe hilfe--loesung"><summary><span class="icon icon--haken" aria-hidden="true"></span> Lösung</summary><div class="hilfe-inhalt">Stapelhöhen für 0, 1, 2, 3, 4, 5: 6, 10, 8, 6, 4, 2 (zusammen 36). Die Verteilung ist nicht symmetrisch, der wahrscheinlichste Wert ist 1.</div></details>
+    </div>
+  </article>
+  <article class="aufgabe">
+    <div class="aufgabe-kopf"><span class="aufgabe-nr">6b</span><h2 class="aufgabe-titel">Beurteilen Sie die Aussagen</h2><span class="aufgabe-meta">4 min</span></div>
+    <div class="wf-kopf" aria-hidden="true"><span>Wahr</span><span>Falsch</span></div>
+    <div class="wf" id="wf"></div>
+  </article>
+  <div class="box box--merke"><div class="box-titel"><span class="icon icon--heft" aria-hidden="true"></span> Für Ihr Heft</div>
+    <ul><li>Ein Histogramm zeigt Form, Symmetrie und Streuung einer Wahrscheinlichkeitsverteilung auf einen Blick.</li>
+    <li>Das Rechteck zu <i>k</i> reicht von <i>k</i> − 0,5 bis <i>k</i> + 0,5 und hat den Flächeninhalt P(<i>X</i> = <i>k</i>).</li>
+    <li>P(<i>a</i> ≤ <i>X</i> ≤ <i>b</i>) ist der Flächeninhalt von <i>a</i> − 0,5 bis <i>b</i> + 0,5 (für ganze Zahlen <i>a</i> und <i>b</i>).</li>
+    <li>Der Gesamtflächeninhalt ist 1.</li></ul></div>
+</section>
+
+<div class="schritt-fuss"><button class="knopf knopf--zweit" type="button" id="zur">Zurück</button><button class="knopf" type="button" id="vor" aria-describedby="fehlt">Weiter</button></div>
+<p class="neben" id="fehlt" aria-live="polite"></p>
+</main>
+
+<footer class="fuss"><div class="fuss-zeile mono">M12 3.2 Zufallsgrößen · Histogramm</div><div class="fuss-zeile">Ihre Eingaben werden nur in diesem Browser gespeichert. <button class="textlink" type="button" id="loesch">Alle Eingaben löschen</button></div></footer>
+
+<script>
+document.getElementById('wf').innerHTML=[
+['falsch','Da das Rechteck über 7 von 6,5 bis 7,5 reicht, kann X auch den Wert 6,8 annehmen.','X nimmt nur die Werte 2 bis 12 an. Die Breite des Rechtecks dient der Darstellung.'],
+['wahr','Im Histogramm von X haben alle Rechtecke zusammen den Flächeninhalt 1.','Die Summe aller Wahrscheinlichkeiten ist 1, und jedes Rechteck hat die Breite 1.'],
+['falsch','Zwischen den Rechtecken für 6 und 7 muss eine Lücke sein, weil dazwischen keine Werte liegen.','Die Rechtecke stoßen bei 6,5 aneinander. So bilden benachbarte Werte eine zusammenhängende Fläche.'],
+['wahr','P(6 ≤ X ≤ 8) ist der Flächeninhalt der Rechtecke zwischen 5,5 und 8,5.','Das sind die Rechtecke über 6, 7 und 8: 16/36.'],
+['falsch','Hat ein Wert einer Zufallsgröße die Wahrscheinlichkeit 0, lässt man ihn auf der Rechtsachse weg.','Die Achse läuft gleichmäßig weiter. An dieser Stelle bleibt eine Lücke, sonst würde die Form verfälscht.']
+].map(a=>`<div class="wf-aussage" data-richtig="${a[0]}"><span class="wf-text">${a[1]}</span><span class="wf-knoepfe"><button data-wert="wahr">Wahr</button><button data-wert="falsch">Falsch</button></span><span class="wf-erklaerung">${a[2]}</span></div>`).join('');
+</script>
+<script src="common/lernseite.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), KEY='histogramm_m12', V=[1,2,3,4,5,6,5,4,3,2,1], N=Array.from({length:11},(_,i)=>i+2);
+let Z={s:0,max:0,lage:[],felder:{},mark:[],y:[0,0,0,0,0,0],ok:{}};
+try{Z=Object.assign(Z,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+if(!Z.v){Z.v=2;Z.s=Z.max=0}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Z))}catch(e){}};
+const melde=(el,art,t)=>{el.className='rueckmeldung zeigen '+art;el.innerHTML='<span class="icon icon--'+(art==='richtig'?'haken':art==='teilweise'?'halb':'kreuz')+'" aria-hidden="true"></span><span></span>';el.lastChild.textContent=t};
+const still=el=>{el.className='rueckmeldung';el.textContent=''};
+
+/* Felder merken */
+document.querySelectorAll('main input[id],main textarea[id]').forEach(e=>{
+  if(e.type==='hidden')return;
+  const c=/checkbox|radio/.test(e.type);
+  if(e.id in Z.felder){c?e.checked=Z.felder[e.id]:e.value=Z.felder[e.id]}
+  e.addEventListener('input',()=>{if(e.type==='radio')document.querySelectorAll(`[name=${e.name}]`).forEach(r=>Z.felder[r.id]=r.checked);else Z.felder[e.id]=c?e.checked:e.value;save()});
+});
+
+/* Tabelle */
+$('tab').innerHTML='<tbody><tr><th><i>k</i></th>'+N.map(k=>`<td>${k}</td>`).join('')+'</tr><tr><th>P(<i>X</i> = <i>k</i>)</th>'+V.map(v=>`<td><span class="bruch"><span>${v}</span><span>36</span></span></td>`).join('')+'</tr></tbody>';
+
+/* Schritte */
+const S=[...document.querySelectorAll('.schritt')];
+/* Weiter erst nach Bearbeitung; Lehrkraft-Ansicht ohne Sperre: Adresse mit #alle aufrufen */
+const FREI=location.hash==='#alle';
+const FEHLT=[
+  ()=>document.querySelector('[name=sch]:checked')?'':'Geben Sie in Teilaufgabe b) Ihre Schätzung ab',
+  ()=>Z.ok.beob?'':Z.lage.length<36?'Legen Sie zuerst alle 36 Quadrate':'Ergänzen Sie alle Lücken und tippen Sie auf „Prüfen“',
+  ()=>Z.ok.a3?'':'Bearbeiten Sie alle Teilaufgaben und tippen Sie auf „Prüfen“',
+  ()=>Z.ok.a4?'':'Bearbeiten Sie alle Teilaufgaben und tippen Sie auf „Prüfen“',
+  ()=>'',
+  ()=>''];
+const sperre=()=>{const t=FREI||Z.s<Z.max?'':FEHLT[Z.s]();$('vor').disabled=!!t;$('fehlt').textContent=t&&t+', um fortzufahren.'};
+$('schaetz').addEventListener('change',()=>sperre());
+document.querySelectorAll('.pruefung').forEach(b=>b.querySelector('.pruefen').addEventListener('click',()=>{
+  if([...b.querySelectorAll('[data-loesung]')].every(f=>f.value.trim())&&[...b.querySelectorAll('.auswahl')].every(f=>f.querySelector(':checked'))){Z.ok[b.id]=1;save()}sperre()}));
+if(FREI)Z.max=S.length-1;
+const zeig=(i,scroll)=>{Z.s=i;Z.max=Math.max(Z.max,i);save();
+  S.forEach((s,j)=>s.hidden=j!==i);
+  $('nav').innerHTML=S.map((s,j)=>`<button type="button" data-i="${j}" ${j===i?'aria-current="step"':''} ${j>Z.max?'disabled':''} aria-label="Schritt ${j+1}: ${s.dataset.name}" title="${s.dataset.name}">${j+1}</button>`).join('');
+  $('zur').style.visibility=i?'visible':'hidden';$('vor').hidden=i===S.length-1;
+  if(i<S.length-1)$('vor').textContent=`Weiter zu Schritt ${i+2}: ${S[i+1].dataset.name}`;
+  sperre();
+  if(i===3)schaetzText();
+  if(scroll)$('nav').scrollIntoView({block:'start'})};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;zeig(+b.dataset.i)};
+$('zur').onclick=()=>zeig(Z.s-1,1);$('vor').onclick=()=>zeig(Z.s+1,1);
+$('loesch').onclick=e=>{if(e.target.dataset.ja){try{localStorage.removeItem(KEY)}catch(x){}location.reload()}else{e.target.dataset.ja=1;e.target.textContent='Wirklich löschen? Noch einmal tippen'}};
+const schaetzText=()=>{const r=document.querySelector('[name=sch]:checked');$('schaetzung').textContent=(r?`In Schritt 1 haben Sie geschätzt: „${r.value}“. `:'')+'Tatsächlich gilt P(5 ≤ X ≤ 8) = 20/36 = 5/9, also etwas mehr als ½. Im Histogramm sieht man das daran, dass mehr als die Hälfte der Gesamtfläche gekennzeichnet ist.'};
+
+/* Merkkästen nach richtiger Lösung */
+document.querySelectorAll('.nach-richtig').forEach(b=>{const r=$(b.dataset.zu).querySelector('.rueckmeldung');
+  new MutationObserver(()=>{if(r.classList.contains('richtig'))b.hidden=false}).observe(r,{attributes:true})});
+
+/* Stapeln */
+const K=[];for(let i=1;i<=6;i++)for(let j=1;j<=6;j++)K.push([i,j]);
+let wahl=new Set();
+$('vorrat').innerHTML=K.map((c,n)=>`<button type="button" class="kaertchen" data-n="${n}" aria-pressed="false">${c[0]}|${c[1]}</button>`).join('');
+$('brett').innerHTML=N.map(k=>`<button type="button" class="spalte" data-k="${k}" aria-label="Säule für Augensumme ${k}"><div class="turm"></div><b>${k}</b></button>`).join('');
+const karte=[...$('vorrat').children],turm=k=>$('brett').children[k-2].firstChild;
+const legBild=n=>{const s=document.createElement('span');s.textContent=K[n][0]+'|'+K[n][1];turm(K[n][0]+K[n][1]).append(s);karte[n].classList.add('weg')};
+const legStand=()=>{const m=Z.lage.length;$('stand').textContent=`${m} von 36 Quadraten gelegt, zusammen ${m}/36${m===36?' = 1':''}`;
+  $('rest').hidden=m===36;$('rest').disabled=m<12;$('rest').textContent=m<12?`Rest legen lassen (ab 12 Quadraten)`:'Restliche Quadrate legen lassen';$('beob').hidden=m<36;document.querySelector('.legeplatz').classList.toggle('voll',m===36)};
+const waehl=()=>karte.forEach((b,n)=>b.setAttribute('aria-pressed',wahl.has(n)));
+const lege=(ns,k)=>{const falsch=[];ns.forEach(n=>{if(Z.lage.includes(n))return;if(K[n][0]+K[n][1]===k){Z.lage.push(n);legBild(n)}else falsch.push(n)});
+  wahl=new Set();waehl();legStand();save();sperre();
+  if(falsch.length){const [a,b]=K[falsch[0]];melde($('legemeldung'),'falsch',`(${a}|${b}) gehört nicht über ${k}, denn ${a} + ${b} = ${a+b}.`+(falsch.length>1?` Prüfen Sie auch die übrigen ${falsch.length-1} zurückgelegten Quadrate.`:''))}
+  else if(Z.lage.length===36)fertig();else still($('legemeldung'))};
+const fertig=()=>melde($('legemeldung'),'richtig','Alle 36 Quadrate liegen richtig. Die Form der Verteilung ist jetzt auf einen Blick zu sehen.');
+Z.lage.forEach(legBild);legStand();if(Z.lage.length===36)fertig();
+let zug=null,gezogen=false;
+karte.forEach((b,n)=>{
+  b.addEventListener('click',()=>{if(gezogen){gezogen=false;return}wahl.has(n)?wahl.delete(n):wahl.add(n);waehl()});
+  b.addEventListener('pointerdown',e=>{gezogen=false;if(e.button)return;zug={n,x:e.clientX,y:e.clientY};b.setPointerCapture(e.pointerId)});
+  b.addEventListener('pointermove',e=>{if(!zug)return;
+    if(!zug.g){if(Math.hypot(e.clientX-zug.x,e.clientY-zug.y)<8)return;
+      zug.ns=wahl.has(n)?[...wahl]:[n];zug.g=document.createElement('div');zug.g.className='kaertchen geist';zug.g.textContent=b.textContent;
+      if(zug.ns.length>1){const i=document.createElement('i');i.textContent=zug.ns.length;zug.g.append(i)}document.body.append(zug.g)}
+    zug.g.style.left=e.clientX+'px';zug.g.style.top=e.clientY+'px';
+    const z=document.elementFromPoint(e.clientX,e.clientY)?.closest('.spalte');
+    document.querySelectorAll('.spalte').forEach(s=>s.classList.toggle('ziel',s===z));zug.z=z});
+  const ende=ab=>()=>{if(!zug)return;const z=zug;zug=null;document.querySelectorAll('.ziel').forEach(s=>s.classList.remove('ziel'));
+    if(z.g){gezogen=true;setTimeout(()=>gezogen=false,50);z.g.remove();if(z.z&&!ab)lege(z.ns,+z.z.dataset.k)}};
+  b.addEventListener('pointerup',ende(false));b.addEventListener('pointercancel',ende(true));
+});
+$('brett').onclick=e=>{const s=e.target.closest('.spalte');if(!s)return;if(wahl.size)lege([...wahl],+s.dataset.k);else if(Z.lage.length<36)melde($('legemeldung'),'teilweise','Tippen Sie zuerst ein oder mehrere Quadrate an und danach die Säule.')};
+$('rest').onclick=()=>{K.forEach((c,n)=>{if(!Z.lage.includes(n)){Z.lage.push(n);legBild(n)}});wahl=new Set();waehl();legStand();save();fertig();sperre()};
+$('neu').onclick=()=>{Z.lage=[];wahl=new Set();waehl();karte.forEach(b=>b.classList.remove('weg'));document.querySelectorAll('.turm').forEach(t=>t.textContent='');still($('legemeldung'));legStand();save();sperre()};
+
+/* Histogramm zeichnen: o={v,von,max,zellen,achse(n)->Text,voll:Set,breit:{von,w,h},linie,name} */
+const P='var(--color-primary)',D='var(--color-secondary-dark)',G='var(--color-bg-grey)';
+const hist=(el,o)=>{const W=el.clientWidth;if(!W)return;
+  const n=o.v.length,L=50,R=14,c=Math.min((W-L-R)/n,o.cmax||60),T=30,cy=o.cy?o.cy(c):c,H=T+o.max*cy+52,B=T+o.max*cy,x=k=>L+(k-o.von+.5)*c;
+  el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.setAttribute('height',H);
+  let s='';const t=(a,b,w,an='middle',ex='')=>s+=`<text x="${a}" y="${b}" text-anchor="${an}" ${ex}>${w}</text>`;
+  const st=Math.max(1,Math.ceil(16/cy));
+  if(o.achse)for(let h=st;h<=o.max;h+=st){s+=`<path d="M${L-5} ${B-h*cy}H${x(o.von+n-.5)}" stroke="${G}"/>`;t(L-8,B-h*cy+5,o.achse(h),'end')}
+  o.v.forEach((v,i)=>{const k=o.von+i,f=!o.voll||o.voll.has(k);
+    s+=`<g ${o.tip?`class="tip" data-k="${k}" tabindex="0" role="button" aria-pressed="${f}" aria-label="Rechteck über ${k}"`:''}>`;
+    if(o.tip)s+=`<rect x="${x(k-.5)}" y="${T}" width="${c}" height="${B-T+26}" fill="transparent"/>`;
+    if(v)s+=`<rect x="${x(k-.5)}" y="${B-v*cy}" width="${c}" height="${v*cy}" fill="${f?P:'var(--color-secondary-light)'}" fill-opacity="${o.zellen&&!o.voll?.28:f?.75:1}" stroke="${P}" stroke-width="2"/>`;
+    if(o.zellen)for(let h=1;h<v;h++)s+=`<path d="M${x(k-.5)} ${B-h*cy}h${c}" stroke="${P}" stroke-opacity=".55"/>`;
+    s+='</g>'});
+  if(o.extra)s+=o.extra({x,B,c,cy});
+  if(o.linie){let d=`M${x(o.von-.5)} ${B}`;o.linie.forEach((v,i)=>d+=`V${B-v*cy}H${x(o.von+i+.5)}`);s+=`<path d="${d}V${B}" fill="none" stroke="${D}" stroke-width="3"/>`}
+  s+=`<path d="M${L} ${T-12}V${B}H${x(o.von+n-.5)+8}" fill="none" stroke="var(--color-text)" stroke-width="2"/>`;
+  o.v.forEach((v,i)=>{s+=`<path d="M${x(o.von+i)} ${B}v5" stroke="var(--color-text)" stroke-width="2"/>`;t(x(o.von+i),B+21,o.von+i)});
+  if(o.achse)t(8,14,o.name,'start');t(x(o.von+n-.5),B+42,o.rechts||'k','end');
+  el.innerHTML=s};
+const bruch=h=>h+'/36';
+const z3=()=>{const r=document.querySelector('[name=sk]:checked');const f=r&&({1:h=>h,6:h=>h+'/6',36:bruch})[r.value];
+  hist($('h3'),{v:V,von:2,max:6,zellen:$('kanten').checked,achse:f,name:'P(X = k)'})};
+$('kanten').addEventListener('input',z3);$('skala').addEventListener('input',z3);
+const z4=()=>{hist($('h4'),{v:V,von:2,max:6,zellen:1,achse:bruch,name:'P(X = k)',voll:new Set(Z.mark),tip:1});
+  $('mark').value=[...Z.mark].sort((a,b)=>a-b).join('-');$('markstand').textContent=Z.mark.length?'Gekennzeichnet: k = '+[...Z.mark].sort((a,b)=>a-b).join(', '):'Noch nichts gekennzeichnet.'};
+const tipp=g=>{const k=+g.dataset.k;Z.mark=Z.mark.includes(k)?Z.mark.filter(a=>a!==k):[...Z.mark,k];save();z4();$('h4').querySelector(`[data-k="${k}"]`).focus({preventScroll:true})};
+$('h4').onclick=e=>{const g=e.target.closest('.tip');if(g)tipp(g)};
+$('h4').onkeydown=e=>{const g=e.target.closest('.tip');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tipp(g)}};
+$('a4').querySelector('.pruefen').addEventListener('click',()=>setTimeout(()=>{if($('mark').value!=='5-6-7-8'){const r=$('a4').querySelector('.rueckmeldung');r.lastChild.textContent+=' Die Kennzeichnung im Histogramm stimmt noch nicht.'}}));
+
+/* Simulation */
+let H=Array(11).fill(0),n=0;
+const z6=()=>{const v=H.map(a=>n?a/n*36:0),m=Math.max(8,Math.ceil(Math.max(...v)));
+  hist($('h6'),{v,von:2,max:m,cy:c=>Math.min(c,38)*8/m,achse:bruch,name:'relative Häufigkeit',linie:V});$('nstand').textContent=n?`${n.toLocaleString('de-DE')} Würfe insgesamt`:'Noch nicht gewürfelt.'};
+document.querySelectorAll('[data-wurf]').forEach(b=>b.onclick=()=>{const m=+b.dataset.wurf,w=()=>Math.floor(Math.random()*6);if(!m){H.fill(0);n=0}for(let i=0;i<m;i++)H[w()+w()]++;n+=m;z6()});
+
+/* Schritt 6 */
+$('tupel').innerHTML=K.map(c=>`<span>(${c[0]}|${c[1]})</span>`).join('');
+const z7=()=>{hist($('h7'),{v:Z.y,von:0,max:11,zellen:1,achse:bruch,name:'P(Y = k)'});
+  const s=Z.y.reduce((a,b)=>a+b);$('ystand').textContent=`${s} von 36 Quadraten verteilt`;
+  document.querySelectorAll('#pm button').forEach(b=>b.disabled=+b.dataset.d>0?(s>=36||Z.y[b.dataset.i]>=11):!Z.y[b.dataset.i])};
+$('pm').innerHTML=[0,1,2,3,4,5].map(i=>`<div><button type="button" data-i="${i}" data-d="1" aria-label="Quadrat bei ${i} hinzufügen">+</button><button type="button" data-i="${i}" data-d="-1" aria-label="Quadrat bei ${i} wegnehmen">−</button></div>`).join('');
+$('pm').onclick=e=>{const b=e.target.closest('button');if(!b)return;Z.y[b.dataset.i]+=+b.dataset.d;save();still($('ymeld'));z7()};
+$('ypruef').onclick=()=>{const L=[6,10,8,6,4,2],ok=L.filter((a,i)=>a===Z.y[i]).length,s=Z.y.reduce((a,b)=>a+b);
+  ok===6?melde($('ymeld'),'richtig','Alles richtig! Dieses Histogramm ist nicht symmetrisch. Der wahrscheinlichste Wert ist 1.'):
+  melde($('ymeld'),ok?'teilweise':'falsch',`${ok} von 6 Rechtecken haben die richtige Höhe.`+(s<36?' Es sind noch nicht alle 36 Quadrate verteilt.':' Nutzen Sie die Hilfen und prüfen Sie noch einmal.'))};
+
+const ro=new ResizeObserver(es=>es.forEach(e=>{const w=Math.round(e.contentRect.width);if(w&&e.target._w!==w){e.target._w=w;({h3:z3,h4:z4,h6:z6,h7:z7})[e.target.id]()}}));
+document.querySelectorAll('.hist').forEach(h=>ro.observe(h));
+zeig(Math.min(Z.s,S.length-1));
+}
+</script>
+</body>
+</html>
