@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weihnachtsmarkt: Drei Buden im Test</title>
+<meta name="claude:search" content="Interaktive Lernseite für Mathematik 12 zu Zufallsgrößen. Auf einem gezeichneten Weihnachtsmarkt stehen drei Spielbuden mit Würfel, Pasch und Christbaumkugeln. Lernende spielen 20-mal, führen eine Strichliste, prüfen ihren Durchschnitt und vergleichen eine eigene Vorhersage mit 3600 simulierten Spielen.">
+<link rel="stylesheet" href="common/design.css">
+<style>
+:root{color-scheme:light}
+[hidden]{display:none!important}
+.kopf{padding:1.75rem 1rem 1.25rem}
+.kopf-unter{max-width:44rem}
+.inhalt>#bude{margin-top:0}
+#liste th{white-space:nowrap}
+.himmel{position:relative;overflow:hidden;background:var(--color-secondary-dark)}
+.himmel .kopf{background:none}
+.himmel:has(#markt:not([hidden])) .kopf::before{display:none}
+#schnee{position:absolute;inset:0;width:100%;height:100%;max-width:none;pointer-events:none}
+@media print{#schnee{display:none}}
+.markt{position:relative;padding:0 1.25rem 2.25rem}
+.markt-raster{max-width:1100px;margin:0 auto;display:grid;gap:1.25rem;grid-template-columns:minmax(0,1fr)}
+.stand{display:flex;flex-direction:column}
+.stand svg,.buehne svg{width:100%}
+.stand-text{flex:1;border-radius:0 0 var(--radius-l) var(--radius-l);margin-top:-1px;background:var(--color-white);display:flex;flex-direction:column;gap:.75rem;padding:1rem 1.2rem 1.25rem}
+.stand-text .knopf{margin-top:auto}
+.plan{list-style:none;padding:0}
+.plan li{display:flex;justify-content:space-between;gap:1rem;padding:.4rem 0;border-bottom:1px solid var(--color-bg-grey);margin:0}
+.plan b{white-space:nowrap}
+@media (min-width:760px){.markt-raster{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wechsel{display:flex;flex-wrap:wrap;gap:.6rem}
+.wechsel [aria-current]{background:var(--color-secondary-dark);border-color:var(--color-secondary-dark);color:var(--color-white)}
+.buehne{border-radius:var(--radius);overflow:hidden;background:var(--color-secondary-dark)}
+.ansage{min-height:3.25rem;display:flex;align-items:center;justify-content:center;text-align:center;padding:.5rem 1rem;color:var(--color-white);font-weight:800;font-size:var(--fs-m)}
+.karte20{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.3rem;list-style:none;padding:0}
+.karte20 li{margin:0;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-s);border:1.5px dashed var(--color-bg-grey);font-family:var(--font-mono);font-weight:700}
+.karte20 .voll{border-style:solid;border-color:var(--color-note);background:var(--color-note-light);color:var(--color-note-text)}
+.striche{height:26px;width:auto;margin:0 auto}
+.tabelle th,.tabelle td{padding:.6rem .5rem}
+.stapel2>*+*{margin-top:1rem}
+.tabelle tbody th{background:var(--color-secondary-light)}
+.tabelle tbody tr:nth-child(even) th{background:color-mix(in srgb,var(--color-secondary-teal) 28%,var(--color-white))}
+.tabelle tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--color-bg-grey) 60%,var(--color-bg-light))}
+.bild svg{width:100%;height:280px;background:var(--color-white);border:1px solid var(--color-bg-grey);border-radius:var(--radius)}
+.auffaellig td,.tabelle tbody tr.auffaellig:nth-child(even) td{background:var(--color-warning-light)}
+@media (max-width:600px){.karte20{gap:.2rem}.tabelle th,.tabelle td{padding:.5rem .25rem}.tabelle .eingabe--inline{width:4.25rem}}
+</style>
+</head>
+<body data-thema="m12_3_2_weihnachtsmarkt">
+
+<div class="himmel">
+<canvas id="schnee" aria-hidden="true"></canvas>
+<header class="kopf">
+  <span class="kopf-kennung">M12 3.3 Erwartungswert</span>
+  <h1>Weihnachtsmarkt: <span class="akzent">Drei Buden im Test</span></h1>
+  <p class="kopf-unter">Jedes Spiel kostet 2 Taler Einsatz. Die Zufallsgröße X ist die Auszahlung in Talern.</p>
+</header>
+
+<section class="markt" id="markt" aria-label="Die drei Buden">
+  <div class="markt-raster" id="staende"></div>
+</section>
+</div>
+<div class="streifen"></div>
+
+<main class="inhalt inhalt--breit">
+
+  <div id="uebersicht" class="stapel2">
+    <div class="auftrag">
+      <span class="icon icon--gruppe" aria-hidden="true"></span>
+      <p>Vergleichen Sie die drei Buden. Entscheiden Sie sich nach Gefühl für die Bude, an der Sie 100-mal spielen würden, und begründen Sie Ihre Wahl. Öffnen Sie anschließend mindestens eine Bude und bearbeiten Sie dort die zugehörigen Aufgaben.</p>
+    </div>
+    <h2>Marktprotokoll</h2>
+    <p>Hier sammeln sich Ihre Ergebnisse, sobald Sie die Aufgaben an einer Bude bearbeitet haben.</p>
+    <div class="tabelle-rahmen"><table class="tabelle">
+      <thead><tr><th>Bude</th><th>Gespielt</th><th>Durchschnitt aus 20 Spielen</th><th>Ihre Vorhersage</th><th>Durchschnitt aus 3600 Spielen</th></tr></thead>
+      <tbody id="protokoll"></tbody></table></div>
+    <button class="knopf knopf--zweit" type="button" id="alles-neu"><span class="icon icon--wiederholen" aria-hidden="true"></span> <span>Alle Ergebnisse löschen</span></button>
+  </div>
+
+  <div id="bude" class="stapel2" hidden>
+    <nav class="wechsel" id="wechsel" aria-label="Bude wechseln"></nav>
+
+    <section class="aufgabe">
+      <div class="aufgabe-kopf"><span class="aufgabe-nr">1</span><h2 class="aufgabe-titel" id="t1"></h2><span class="aufgabe-meta">20 Spiele</span></div>
+      <div class="geteilt">
+        <div class="stapel2">
+          <div class="buehne"><div id="szene"></div><p class="ansage" id="ansage" aria-live="polite"></p></div>
+          <div class="knopf-reihe">
+            <button class="knopf" type="button" id="eins">Einmal spielen</button>
+            <button class="knopf knopf--zweit" type="button" id="fuenf">5-mal spielen</button>
+            <button class="knopf knopf--zweit" type="button" id="neu"><span class="icon icon--wiederholen" aria-hidden="true"></span> Neue Runde</button>
+          </div>
+        </div>
+        <div class="stapel2">
+          <div><p id="regel"></p><ul class="plan" id="plan"></ul></div>
+          <div><p class="neben" id="stand20"></p><ol class="karte20" id="karte20" aria-label="Auszahlungen der einzelnen Spiele"></ol></div>
+          <div class="tabelle-rahmen"><table class="tabelle">
+            <thead><tr><th>Auszahlung</th><th>Strichliste</th><th>absolut</th><th>relativ</th></tr></thead>
+            <tbody id="liste"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="aufgabe">
+      <div class="aufgabe-kopf"><span class="aufgabe-nr">2</span><h2 class="aufgabe-titel">Durchschnitt bestimmen</h2></div>
+      <p>Berechnen Sie aus Ihrer Strichliste die durchschnittliche Auszahlung pro Spiel. Bei richtigem Ergebnis erscheinen in der Tabelle die relativen Häufigkeiten. Zeigen Sie damit, dass man den Durchschnitt auch direkt aus ihnen erhält.</p>
+      <div class="feld"><label for="schnitt">Durchschnitt in Talern:</label>
+        <input class="eingabe eingabe--zahl" id="schnitt" inputmode="decimal" autocomplete="off">
+        <button class="knopf" type="button" id="schnitt-ok">Prüfen</button></div>
+      <div class="rueckmeldung" id="schnitt-r" aria-live="polite"></div>
+    </section>
+
+    <section class="aufgabe">
+      <div class="aufgabe-kopf"><span class="aufgabe-nr">3</span><h2 class="aufgabe-titel">Verteilung von X</h2></div>
+      <p>Bestimmen Sie die Wahrscheinlichkeitsverteilung von X.</p>
+      <div class="tabelle-rahmen"><table class="tabelle" id="verteilung"></table></div>
+      <p class="neben">Sie können Brüche (1/4), Dezimalzahlen (0,25) oder Prozentangaben (25 %) eingeben. Runden Sie Dezimalzahlen auf mindestens drei Nachkommastellen.</p>
+      <button class="knopf" type="button" id="vert-ok">Prüfen</button>
+      <div class="rueckmeldung" id="vert-r" aria-live="polite"></div>
+      <div class="hilfen">
+        <details class="hilfe"><summary><span class="icon icon--gluehbirne" aria-hidden="true"></span> Hilfe</summary><div class="hilfe-inhalt" id="h1"></div></details>
+      </div>
+    </section>
+
+    <section class="aufgabe">
+      <div class="aufgabe-kopf"><span class="aufgabe-nr">4</span><h2 class="aufgabe-titel">3600 Besucher vorhersagen</h2></div>
+      <p>Am Wochenende wird 3600-mal gespielt. Berechnen Sie mithilfe der Wahrscheinlichkeitsverteilung aus Aufgabe 3, wie oft jede Auszahlung zu erwarten ist, und daraus die durchschnittliche Auszahlung pro Spiel. Prüfen Sie Ihre Vorhersage anschließend in der Simulation.</p>
+      <div class="geteilt">
+        <div class="stapel2">
+          <div class="tabelle-rahmen"><table class="tabelle">
+            <thead><tr><th>Auszahlung</th><th>Vorhersage</th><th>Simulation</th></tr></thead>
+            <tbody id="prognose"></tbody></table></div>
+          <button class="knopf" type="button" id="sim">Markt öffnen: 3600 Spiele</button>
+          <div class="rueckmeldung" id="sim-r" aria-live="polite"></div>
+        </div>
+        <figure class="bild">
+          <svg id="graph" role="img" aria-label="Durchschnittliche Auszahlung in Abhängigkeit von der Anzahl der Spiele"></svg>
+          <figcaption class="neben">Durchschnittliche Auszahlung im Verlauf der Simulation. Die waagrechte Achse ist logarithmisch geteilt, damit auch die ersten Spiele zu sehen sind.</figcaption>
+        </figure>
+      </div>
+      <div class="hilfen">
+        <details class="hilfe"><summary><span class="icon icon--gluehbirne" aria-hidden="true"></span> Hilfe 1</summary><div class="hilfe-inhalt">Bei einer Wahrscheinlichkeit von <span class="term">1/4</span> erwartet man in 3600 Spielen etwa <span class="term">3600 · 1/4 = 900</span> Treffer. Übertragen Sie das auf jede Auszahlung Ihrer Bude.</div></details>
+        <details class="hilfe"><summary><span class="icon icon--gluehbirne" aria-hidden="true"></span> Hilfe 2</summary><div class="hilfe-inhalt">Berechnen Sie zuerst, wie viele Taler an alle 3600 Besucher zusammen ausgezahlt werden. Teilen Sie diese Summe durch 3600.</div></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="fuss"><p class="fuss-zeile">M12 3.3 Erwartungswert · Weihnachtsmarkt</p><p class="fuss-zeile klein" style="color:inherit">Ihre Ergebnisse werden nur in diesem Browser gespeichert.</p></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i), N=20, M=3600, KEY='m12_3_2_weihnachtsmarkt', RUHIG=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const w6=()=>1+Math.floor(Math.random()*6);
+/* p dient nur dazu, auffällige Vorhersagen zu erkennen */
+const B={
+ a:{name:'Sternwürfel',farbe:'--color-primary',regel:'Sie würfeln einmal. Auf dem Würfel steht statt der Sechs ein Stern.',plan:[['Stern (Augenzahl 6)',5],['Augenzahl 4 oder 5',2],['Augenzahl 1, 2 oder 3',1]],werte:[1,2,5],p:[1/2,1/3,1/6],ymax:5,
+   zug:()=>[w6()],zahl:o=>o[0]<4?1:o[0]<6?2:5,sag:o=>o[0]===6?'Stern':`Augenzahl ${o[0]}`,h1:'Bestimmen Sie für jede Auszahlung, wie viele der sechs Augenzahlen dazu führen. Prüfen Sie, ob die Summe der Wahrscheinlichkeiten 1 ergibt.'},
+ b:{name:'Rentier-Pasch',farbe:'--color-secondary-teal',regel:'Sie werfen zwei Würfel.',plan:[['Sechserpasch',16],['anderer Pasch',4],['kein Pasch',0]],werte:[0,4,16],p:[30/36,5/36,1/36],ymax:5,
+   zug:()=>[w6(),w6()],zahl:o=>o[0]!==o[1]?0:o[0]===6?16:4,sag:o=>`${o[0]} und ${o[1]}`,h1:'Stellen Sie sich zwei unterscheidbare Würfel vor. Zählen Sie, wie viele der 36 Ergebnisse zu jeder Auszahlung gehören. Prüfen Sie, ob die Summe der Wahrscheinlichkeiten 1 ergibt.'},
+ c:{name:'Christbaumkugeln',farbe:'--color-warning-text',regel:'Im Beutel liegen 2 rote und 3 goldene Kugeln. Sie ziehen zwei Kugeln ohne Zurücklegen.',plan:[['zweimal Rot',7],['zweimal Gold',4],['verschiedene Farben',1]],werte:[1,4,7],p:[.6,.3,.1],ymax:5,
+   zug:()=>{const u=['r','r','g','g','g'];return[0,0].map(()=>u.splice(Math.floor(Math.random()*u.length),1)[0])},zahl:o=>o[0]!==o[1]?1:o[0]==='r'?7:4,sag:o=>o.map(x=>x==='r'?'Rot':'Gold').join(' und '),h1:'Zeichnen Sie ein Baumdiagramm mit zwei Stufen. Beachten Sie, dass beim zweiten Zug nur noch vier Kugeln im Beutel sind. Prüfen Sie, ob die Summe der Wahrscheinlichkeiten 1 ergibt.'}
+};
+const leer=()=>({spiele:[],schnitt:'',ok:false,vert:['','',''],vor:['','','',''],sim:null});
+let S={a:leer(),b:leer(),c:leer()}, k=null, lauf=0;
+try{const g=JSON.parse(localStorage.getItem(KEY));if(g)for(const x in S)Object.assign(S[x],g[x])}catch(e){}
+const sichern=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const de=(x,n=2)=>x.toLocaleString('de-DE',{maximumFractionDigits:n});
+const tl=x=>x===1?'1 Taler':x+' Taler';
+const lies=t=>{t=String(t).trim().replace(/\s/g,'').replace(',','.');if(t.endsWith('%'))return lies(t.slice(0,-1))/100;const m=t.match(/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);return m?m[1]/m[2]:/^\d*\.?\d+$/.test(t)?+t:NaN};
+const summe=a=>a.reduce((x,y)=>x+y,0);
+const mittel=s=>summe(s)/s.length;
+function melde(id,art,text){const e=$(id);e.className='rueckmeldung'+(art?' zeigen '+art:'');e.innerHTML=art?`<span class="icon icon--${art==='richtig'?'haken':art==='teilweise'?'halb':'kreuz'}" aria-hidden="true"></span><span></span>`:'';if(art)e.lastChild.textContent=text}
+
+/* Zeichnungen */
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const stern=Array.from({length:10},(_,i)=>{const r=i%2?9.5:23,a=Math.PI*(i/5-.5);return(r*Math.cos(a)).toFixed(1)+' '+(r*Math.sin(a)+1.5).toFixed(1)}).join('L');
+const wuerfel=(x,y,n,d=0,mitStern=false)=>`<g transform="translate(${x} ${y}) rotate(${d})"><rect x="-29" y="-29" width="58" height="58" rx="11" fill="var(--color-white)" stroke="var(--color-secondary-dark)" stroke-width="3"/>${mitStern&&n===6?`<path d="M${stern}Z" fill="var(--color-note)" stroke="var(--color-secondary-dark)" stroke-width="2.5" stroke-linejoin="round"/>`:PIPS[n].map(i=>`<circle cx="${(i%3-1)*16}" cy="${(Math.floor(i/3)-1)*16}" r="5.5" fill="var(--color-secondary-dark)"/>`).join('')}</g>`;
+const kugel=(x,y,f,r=20)=>`<g transform="translate(${x} ${y})"><rect x="-5" y="${-r-7}" width="10" height="9" rx="2" fill="var(--color-text-muted)"/><circle r="${r}" fill="var(${f==='r'?'--color-warning-text':'--color-note'})" stroke="var(--color-secondary-dark)" stroke-width="2.5"/><path d="M${-r*.55} ${-r*.35}A${r*.7} ${r*.7} 0 0 1 ${-r*.05} ${-r*.65}" fill="none" stroke="var(--color-white)" stroke-width="3" stroke-linecap="round"/><text y="${r*.4}" text-anchor="middle" font-size="${r*.85}" font-weight="800" fill="var(${f==='r'?'--color-white':'--color-secondary-dark'})">${f==='r'?'R':'G'}</text></g>`;
+const beutel=d=>`<g transform="translate(88 156) rotate(${d})"><path d="M-14 -34C-46 -6 -44 31 0 31S46 -6 14 -34Z" fill="var(--color-secondary-teal)" stroke="var(--color-secondary-dark)" stroke-width="3"/><path d="M-22 -44Q0 -33 22 -44L14 -31H-14Z" fill="var(--color-secondary-light)" stroke="var(--color-secondary-dark)" stroke-width="3" stroke-linejoin="round"/></g>`;
+function requisit(b,o,wackel){
+ const d=()=>wackel?Math.random()*50-25:0;
+ if(b==='a')return wuerfel(150,155,o?o[0]:6,d(),true);
+ if(b==='b')return wuerfel(108,155,o?o[0]:6,d())+wuerfel(192,155,o?o[1]:6,d());
+ if(!o||wackel)return beutel(d()/2)+['r','r','g','g','g'].map((f,i)=>wackel?'':kugel(i<2?165+i*46:143+(i-2)*46,i<2?131:170,f,16)).join('');
+ return beutel(0)+kugel(160,155,o[0],24)+kugel(220,155,o[1],24);
+}
+function szene(b,o,flocken=true){
+ const f=`var(${B[b].farbe})`,n=8,w=264/n;let m='';
+ for(let i=0;i<n;i++){const x=18+i*w;m+=`<path d="M${x} 62H${x+w}V100A${w/2} 13 0 0 1 ${x} 100Z" fill="${i%2?'var(--color-white)':f}"/>`}
+ const schnee=!flocken?'':[[22,20],[60,40],[108,12],[205,16],[246,38],[282,14],[8,90],[292,120],[6,170],[294,196]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.2" fill="var(--color-white)"/>`).join('');
+ const licht=[0,1,2,3,4,5,6,7].map(i=>`<circle cx="${34+i*33}" cy="${119+(i%2?3:0)}" r="4" fill="var(--color-note)"/>`).join('');
+ return `<svg viewBox="0 0 300 250" role="img" aria-label="Weihnachtsbude ${b.toUpperCase()}: ${B[b].name}" font-family="var(--font-text)">${schnee}
+ <rect x="0" y="238" width="300" height="12" fill="var(--color-white)"/>
+ <rect x="28" y="90" width="244" height="105" fill="var(--color-note-light)"/>${licht}
+ <rect x="24" y="90" width="9" height="150" fill="var(--color-warning)"/><rect x="267" y="90" width="9" height="150" fill="var(--color-warning)"/>
+ <rect x="18" y="191" width="264" height="49" rx="3" fill="var(--color-warning)"/><path d="M18 208H282M84 208V240M150 208V240M216 208V240" stroke="var(--color-warning-text)" stroke-width="2"/><rect x="10" y="186" width="280" height="10" rx="4" fill="var(--color-warning-text)"/>
+ ${m}<path d="M12 64C10 46 34 50 40 46C62 34 84 44 104 42C130 32 168 34 190 42C216 38 240 36 258 46C274 46 292 48 288 64Q278 74 268 65Q254 60 246 68Q232 78 222 66Q190 60 176 67Q160 76 148 66Q116 60 104 68Q92 74 82 66Q56 60 44 68Q28 76 12 64Z" fill="var(--color-white)"/>
+ <rect x="122" y="22" width="56" height="42" rx="8" fill="${f}" stroke="var(--color-white)" stroke-width="3"/><text x="150" y="53" text-anchor="middle" font-size="29" font-weight="800" fill="var(--color-white)">${b.toUpperCase()}</text>
+ <g class="req">${requisit(b,o)}</g></svg>`;
+}
+const striche=n=>{if(!n)return'';let s='',x=3;for(let i=0;i<n;i++){if(i%5===4){s+=`M${x-27} 21L${x+1} 5`;x+=8}else{s+=`M${x} 3V23`;x+=7}}return`<svg class="striche" viewBox="0 0 ${x+2} 26" width="${x+2}" height="26" role="img" aria-label="${n} Striche"><path d="${s}" stroke="var(--color-secondary-dark)" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>`};
+
+/* Übersicht */
+const plan=b=>B[b].plan.map(([t,z])=>`<li><span>${t}</span><b>${z?tl(z):'nichts'}</b></li>`).join('');
+$('staende').innerHTML=Object.keys(B).map(b=>`<article class="stand">${szene(b,null,false)}<div class="stand-text"><h2>${B[b].name}</h2><p>${B[b].regel}</p><ul class="plan">${plan(b)}</ul><button class="knopf" type="button" data-zu="${b}">Bude ${b.toUpperCase()} öffnen</button></div></article>`).join('');
+function protokoll(){
+ $('protokoll').innerHTML=Object.keys(B).map(b=>{const s=S[b],q=s.sim,z=q&&q[q.length-1];return`<tr><th scope="row">${b.toUpperCase()} ${B[b].name}</th><td>${s.spiele.length} von ${N}</td><td>${s.ok?de(mittel(s.spiele)):'–'}</td><td>${z?de(lies(s.vor[3])):'–'}</td><td>${z?de(summe(z.slice(1).map((c,i)=>c*B[b].werte[i]))/z[0]):'–'}</td></tr>`}).join('');
+}
+
+/* Bude */
+
+function zeichneSpiel(){
+ const s=S[k],b=B[k],n=s.spiele.length,voll=n>=N;
+ $('karte20').innerHTML=Array.from({length:N},(_,i)=>i<n?`<li class="voll">${s.spiele[i]}</li>`:'<li></li>').join('');
+ $('stand20').textContent=voll?'20 von 20 Spielen gespielt. Weiter geht es mit Aufgabe 2.':`${n} von ${N} Spielen gespielt`;
+ $('liste').innerHTML=b.werte.map(w=>{const h=s.spiele.filter(x=>x===w).length;return`<tr><th scope="row">${tl(w)}</th><td>${striche(h)}</td><td>${h}</td><td>${s.ok?de(h/n):'?'}</td></tr>`}).join('');
+ $('eins').disabled=$('fuenf').disabled=voll||!!lauf;$('neu').disabled=!n||!!lauf;
+ $('schnitt').disabled=$('schnitt-ok').disabled=!voll;
+ if(!voll)melde('schnitt-r');
+}
+const warte=t=>new Promise(r=>setTimeout(r,t));
+async function spiele(m){
+ if(lauf)return;const id=lauf=Date.now(),b=k,g=()=>document.querySelector('#szene .req');
+ zeichneSpiel();
+ for(let i=0;i<m&&S[b].spiele.length<N;i++){
+  const o=B[b].zug(),z=B[b].zahl(o);
+  if(!RUHIG){$('ansage').textContent='Es wird gespielt …';for(let j=0;j<(m>1?3:7);j++){g().innerHTML=requisit(b,B[b].zug(),true);await warte(75);if(lauf!==id)return}}
+  g().innerHTML=requisit(b,o);
+  S[b].spiele.push(z);sichern();
+  $('ansage').textContent=`${B[b].sag(o)}: Auszahlung ${z} Taler (${z-2>0?'+':z-2<0?'−':'±'}${Math.abs(z-2)})`;
+  zeichneSpiel();
+  if(m>1&&i<m-1){await warte(RUHIG?50:420);if(lauf!==id)return}
+ }
+ lauf=0;zeichneSpiel();
+}
+$('eins').onclick=()=>spiele(1);$('fuenf').onclick=()=>spiele(5);
+$('neu').onclick=()=>{Object.assign(S[k],{spiele:[],schnitt:'',ok:false});sichern();$('schnitt').value='';$('szene').innerHTML=szene(k);$('ansage').textContent='Neue Runde: Viel Glück!';zeichneSpiel()};
+$('schnitt').oninput=e=>{S[k].schnitt=e.target.value;sichern()};
+function pruefeSchnitt(){
+ const s=S[k],x=lies(s.schnitt),r=mittel(s.spiele);
+ if(isNaN(x))return melde('schnitt-r','falsch','Geben Sie eine Zahl ein, zum Beispiel 1,75.');
+ s.ok=s.ok||Math.abs(x-r)<.0051;sichern();zeichneSpiel();
+ const un=mittel(B[k].werte);
+ if(Math.abs(x-r)<.0051)melde('schnitt-r','richtig','Richtig. Die relativen Häufigkeiten stehen jetzt in der Tabelle bei Aufgabe 1.');
+ else if(Math.abs(x-un)<.01)melde('schnitt-r','falsch','Sie haben nur die drei möglichen Auszahlungen gemittelt. Berücksichtigen Sie, wie oft jede Auszahlung vorkam.');
+ else melde('schnitt-r','falsch','Das passt noch nicht zu Ihrer Strichliste. Berechnen Sie zuerst die gesamte Auszahlung aller 20 Spiele.');
+}
+$('schnitt-ok').onclick=pruefeSchnitt;$('schnitt').onkeydown=e=>{if(e.key==='Enter')pruefeSchnitt()};
+
+/* Wahrscheinlichkeitsverteilung */
+function verteilung(){
+ const s=S[k],b=B[k];
+ $('verteilung').innerHTML=`<thead><tr><th scope="col">x in Talern</th>${b.werte.map(w=>`<th scope="col">${w}</th>`).join('')}</tr></thead><tbody><tr><th scope="row">P(X = x)</th>${b.werte.map((w,i)=>`<td><input class="eingabe eingabe--inline" id="p${i}" autocomplete="off" aria-label="Wahrscheinlichkeit für X = ${w}"></td>`).join('')}</tr></tbody>`;
+ b.werte.forEach((w,i)=>{const e=$('p'+i);e.value=s.vert[i];e.oninput=()=>{s.vert[i]=e.value;e.classList.remove('richtig','falsch');melde('vert-r');sichern()};e.onkeydown=x=>{if(x.key==='Enter')pruefeVerteilung()}});
+ melde('vert-r');
+}
+function pruefeVerteilung(){
+ const b=B[k],v=S[k].vert.map(lies),fertig=(a,t)=>melde('vert-r',a,t);
+ if(v.some(isNaN))return fertig('falsch','Tragen Sie zu jeder Auszahlung eine Wahrscheinlichkeit ein, zum Beispiel 1/4.');
+ const gut=v.map((x,i)=>Math.abs(x-b.p[i])<.0015),su=summe(v);
+ gut.forEach((g,i)=>{$('p'+i).classList.toggle('richtig',g);$('p'+i).classList.toggle('falsch',!g)});
+ if(gut.every(g=>g))return fertig('richtig','Richtig. Alle Wahrscheinlichkeiten stimmen, und ihre Summe ist 1.');
+ if(v.every(x=>Math.abs(x-1/3)<.005))return fertig('falsch','Die drei Auszahlungen sind nicht gleich wahrscheinlich. Zählen Sie, welche Ergebnisse zu jeder Auszahlung führen.');
+ if(Math.abs(su-1)>.005)return fertig('falsch',`Ihre Wahrscheinlichkeiten ergeben zusammen ${de(su,3)}. Bei einer Wahrscheinlichkeitsverteilung muss die Summe 1 sein.`);
+ fertig(gut.some(g=>g)?'teilweise':'falsch','Die Summe ist 1, aber die markierten Werte stimmen noch nicht. Nutzen Sie die Hilfe und prüfen Sie Ihren Ansatz.');
+}
+$('vert-ok').onclick=pruefeVerteilung;
+
+/* Vorhersage und Simulation */
+let bild=0;
+function prognose(){
+ const s=S[k],b=B[k];
+ $('prognose').innerHTML=b.werte.map((w,i)=>`<tr><th scope="row">${tl(w)}</th><td><input class="eingabe eingabe--inline" id="v${i}" inputmode="decimal" autocomplete="off" aria-label="Erwartete Anzahl bei ${tl(w)}"></td><td id="s${i}">–</td></tr>`).join('')+`<tr><th scope="row">Durchschnitt pro Spiel</th><td><input class="eingabe eingabe--inline" id="v3" inputmode="decimal" autocomplete="off" aria-label="Erwarteter Durchschnitt"></td><td id="s3">–</td></tr>`;
+ for(let i=0;i<4;i++){$('v'+i).value=s.vor[i];$('v'+i).oninput=e=>{s.vor[i]=e.target.value;if(s.sim){s.sim=null;cancelAnimationFrame(bild);for(let j=0;j<4;j++){$('s'+j).textContent='–';$('s'+j).parentNode.classList.remove('auffaellig')}graph()}melde('sim-r');sichern()}}
+}
+function graph(bis){
+ const e=$('graph'),W=e.clientWidth,H=280;if(!W||!k)return;
+ const s=S[k],q=s.sim,l=44,r=14,t=16,u=48,ym=B[k].ymax,X=n=>l+(W-l-r)*Math.log(n)/Math.log(M),Y=v=>H-u-(H-u-t)*v/ym;
+ e.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const tx=(x,y,c,a='middle',z='')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="13" fill="var(--color-text)" ${z}>${c}</text>`;
+ let g='';for(let v=0;v<=ym;v++)g+=`<path d="M${l} ${Y(v)}H${W-r}" stroke="var(--color-bg-grey)"/>`+tx(l-8,Y(v)+4,v,'end');
+ for(const n of[1,10,100,1000,3600])g+=`<path d="M${X(n)} ${H-u}v5" stroke="var(--color-text)"/>`+tx(n===M?W-r:X(n),H-u+20,n===M&&W<420?'':n,n===M?'end':'middle');
+ g+=`<path d="M${l} ${t}V${H-u}H${W-r}" fill="none" stroke="var(--color-text)" stroke-width="1.5"/>`+tx((l+W-r)/2,H-8,'Anzahl der Spiele')+`<clipPath id="cp"><rect x="${l}" y="${t}" width="${W-l-r}" height="${H-u-t}"/></clipPath>`;
+ if(q){const n=Math.min(bis??q.length,q.length),pt=q.slice(0,n).map(z=>[X(z[0]),Y(summe(z.slice(1).map((c,i)=>c*B[k].werte[i]))/z[0])]),v=lies(s.vor[3]);
+  g+=`<g clip-path="url(#cp)"><path d="M${l} ${Y(v)}H${W-r}" stroke="var(--color-note-text)" stroke-width="2.5" stroke-dasharray="7 5"/><path d="M${pt.map(p=>p.map(c=>c.toFixed(1))).join('L')}" fill="none" stroke="var(--color-primary)" stroke-width="3" stroke-linejoin="round"/></g>`;
+  g+=tx(W-r-4,t+14,'– – Ihre Vorhersage','end','style="fill:var(--color-note-text);font-weight:800"')+tx(W-r-4,t+32,'Simulation','end','style="fill:var(--color-primary);font-weight:800"');
+ }else g+=tx((l+W-r)/2,(H-u+t)/2-6,'Der Verlauf erscheint','middle')+tx((l+W-r)/2,(H-u+t)/2+12,'nach Ihrer Vorhersage.','middle');
+ e.innerHTML=g;
+}
+function zeigeSim(i){const z=S[k].sim[i];for(let j=0;j<3;j++)$('s'+j).textContent=z[j+1];$('s3').textContent=de(summe(z.slice(1).map((c,j)=>c*B[k].werte[j]))/z[0]);graph(i+1)}
+function urteil(){
+ const s=S[k],b=B[k],z=s.sim[s.sim.length-1],v=s.vor.map(lies);
+ const weit=b.werte.map((w,i)=>Math.abs(v[i]-M*b.p[i])>2&&Math.abs(v[i]-z[i+1])>4*Math.sqrt(M*b.p[i]*(1-b.p[i])));
+ weit.forEach((x,i)=>$('s'+i).parentNode.classList.toggle('auffaellig',x));
+ if(weit.some(x=>x))melde('sim-r','teilweise','In den markierten Zeilen weicht die Simulation stark von Ihrer Vorhersage ab. So große Unterschiede entstehen kaum durch Zufall. Prüfen Sie Ihre Verteilung aus Aufgabe 3 und Ihre Rechnung.');
+ else melde('sim-r','richtig','Ihre Vorhersage passt gut zur Simulation. Kleine Abweichungen sind Zufall. Wiederholen Sie die Simulation und beobachten Sie den Verlauf des Durchschnitts.');
+}
+$('sim').onclick=()=>{
+ const s=S[k],b=B[k],v=s.vor.map(lies);
+ if(v.some(isNaN))return melde('sim-r','falsch','Tragen Sie zuerst alle drei erwarteten Anzahlen und den Durchschnitt ein.');
+ const su=v[0]+v[1]+v[2];
+ if(Math.abs(su-M)>1)return melde('sim-r','falsch',`Ihre Anzahlen ergeben zusammen ${de(su)} statt 3600. Prüfen Sie Ihre Rechnung.`);
+ if(Math.abs(b.werte.reduce((x,w,i)=>x+w*v[i],0)/M-v[3])>.0101)return melde('sim-r','falsch','Der Durchschnitt passt noch nicht zu Ihren Anzahlen. Berechnen Sie die gesamte Auszahlung und teilen Sie durch 3600.');
+ const c=[0,0,0],q=[],G=130,st=new Set(Array.from({length:G},(_,i)=>Math.round(M**(i/(G-1)))));
+ for(let n=1;n<=M;n++){c[b.werte.indexOf(b.zahl(b.zug()))]++;if(st.has(n))q.push([n,...c])}
+ s.sim=q;sichern();melde('sim-r');$('sim').textContent='Noch einmal 3600 Spiele';
+ for(let j=0;j<3;j++)$('s'+j).parentNode.classList.remove('auffaellig');
+ cancelAnimationFrame(bild);
+ if(RUHIG){zeigeSim(q.length-1);return urteil()}
+ const t0=performance.now(),tick=t=>{const f=Math.min(1,Math.max(0,(t-t0)/2200)),i=Math.floor(f*(q.length-1));zeigeSim(i);if(f<1)bild=requestAnimationFrame(tick);else urteil()};
+ bild=requestAnimationFrame(tick);
+};
+
+/* Schneefall auf der Startseite (hinter Überschrift und Buden) */
+const flaeche=$('schnee'),stift=flaeche.getContext('2d'),weiss=getComputedStyle(document.documentElement).getPropertyValue('--color-white').trim();
+let flocken=[],schneeBild=0,zuletzt=0,sb=0,sh=0;
+const flocke=y=>{const t=Math.random();return{x:Math.random()*sb,y,r:1+t*2.4,v:16+t*30+Math.random()*10,a:.35+t*.5,w:6+Math.random()*16,f:.3+Math.random()*.6,p:Math.random()*6.3}};
+function schneeMass(){
+ const w=flaeche.clientWidth,h=flaeche.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w||!h)return;
+ for(const f of flocken)f.x*=w/(sb||w);
+ sb=w;sh=h;flaeche.width=w*d;flaeche.height=h*d;stift.setTransform(d,0,0,d,0,0);
+ const n=Math.min(150,Math.round(w*h/6500));flocken.length=Math.min(flocken.length,n);while(flocken.length<n)flocken.push(flocke(Math.random()*h));
+ schneeMalen(0);
+}
+function schneeMalen(dt){
+ stift.clearRect(0,0,sb,sh);stift.fillStyle=weiss;
+ flocken.forEach((f,i)=>{f.y+=f.v*dt;f.p+=f.f*dt;if(f.y>sh+5)f=flocken[i]=flocke(-5);stift.globalAlpha=f.a;stift.beginPath();stift.arc(f.x+Math.sin(f.p)*f.w,f.y,f.r,0,6.3);stift.fill()});
+}
+function schneeTakt(t){schneeMalen(Math.min(.05,(t-zuletzt)/1000));zuletzt=t;schneeBild=requestAnimationFrame(schneeTakt)}
+function schneien(){cancelAnimationFrame(schneeBild);flaeche.hidden=!!k;if(k)return;schneeMass();if(!RUHIG){zuletzt=performance.now();schneeBild=requestAnimationFrame(schneeTakt)}}
+const himmel=new ResizeObserver(()=>{if(!k)schneeMass()});himmel.observe(flaeche);
+
+/* Navigation über #bude-a, #bude-b, #bude-c */
+function route(){
+ const m=location.hash.match(/^#bude-([abc])$/);lauf=0;cancelAnimationFrame(bild);k=m?m[1]:null;
+ $('markt').hidden=$('uebersicht').hidden=!!k;$('bude').hidden=!k;schneien();
+ if(!k){protokoll();scrollTo(0,0);return}
+ const s=S[k],b=B[k];
+ $('wechsel').innerHTML=`<button class="knopf knopf--zweit" type="button" data-zu=""><span class="icon icon--haus" aria-hidden="true"></span> Markt</button>`+Object.keys(B).map(x=>`<button class="knopf knopf--zweit" type="button" data-zu="${x}" ${x===k?'aria-current="page"':''}>Bude ${x.toUpperCase()}</button>`).join('');
+ $('t1').textContent=`Bude ${k.toUpperCase()}: ${b.name}`;$('regel').textContent=b.regel+' Einsatz: 2 Taler.';$('plan').innerHTML=plan(k);$('h1').textContent=b.h1;
+ $('szene').innerHTML=szene(k);$('ansage').textContent='Willkommen an der Bude!';
+ $('schnitt').value=s.schnitt;melde('schnitt-r');melde('sim-r');zeichneSpiel();verteilung();prognose();
+ $('sim').textContent=s.sim?'Noch einmal 3600 Spiele':'Markt öffnen: 3600 Spiele';
+ if(s.sim){zeigeSim(s.sim.length-1);urteil()}else graph();
+ scrollTo(0,0);
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-zu]');if(t){const z=t.dataset.zu;location.hash=z?'bude-'+z:'markt'}});
+let sicher=0;
+$('alles-neu').onclick=e=>{const t=e.currentTarget.lastElementChild;if(!sicher){t.textContent='Wirklich löschen? Noch einmal antippen';sicher=setTimeout(()=>{sicher=0;t.textContent='Alle Ergebnisse löschen'},4000);return}clearTimeout(sicher);sicher=0;t.textContent='Alle Ergebnisse löschen';S={a:leer(),b:leer(),c:leer()};sichern();protokoll()};
+addEventListener('hashchange',route);
+const groesse=new ResizeObserver(()=>{if(k)graph()});groesse.observe($('graph').parentNode);
+route();
+}
+</script>
+</body>
+</html>
